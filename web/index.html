@@ -34,16 +34,25 @@
         <kbd>/</kbd>
         <ul class="suggest" id="qList" role="listbox" aria-label="Matching huts" hidden></ul>
       </div>
-      <select class="about-btn lang" id="lang" aria-label="Language" title="Language"></select>
       <button class="about-btn" id="settingsBtn" aria-label="Settings" title="Settings: hardest trail, altitude, pace, units, …">
         <svg viewBox="0 0 24 24" aria-hidden="true"><!-- gear: Lucide "settings" (ISC licence) --><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
-      <button class="about-btn" id="feedbackBtn" aria-label="Send feedback" title="Send feedback">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><!-- Lucide "message-square" (ISC licence) --><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <!-- Phones: language, feedback and about behind one button, so the search keeps its width -->
+      <button class="about-btn more-btn" id="moreBtn" aria-label="More" title="More" aria-expanded="false" aria-controls="moreMenu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
       </button>
-      <button class="about-btn" id="aboutBtn" aria-label="About HutHop" title="About HutHop, how tours are scored, impressum">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
-      </button>
+      <div class="more-menu" id="moreMenu">
+        <label class="more-item lang-item"><span class="more-label">Language</span>
+          <select class="about-btn lang" id="lang" aria-label="Language" title="Language"></select></label>
+        <button class="about-btn more-item" id="feedbackBtn" aria-label="Send feedback" title="Send feedback">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><!-- Lucide "message-square" (ISC licence) --><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="more-label">Send feedback</span>
+        </button>
+        <button class="about-btn more-item" id="aboutBtn" aria-label="About HutHop" title="About HutHop, how tours are scored, impressum">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+          <span class="more-label">About HutHop</span>
+        </button>
+      </div>
     </div>
 
     <div class="bar-row">

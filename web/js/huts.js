@@ -471,7 +471,7 @@ function renderDetail(d) {
     `<li><a href="${esc(href)}" ${attrs}><span>${label}</span><b>${esc(text)}</b></a></li>`).join("");
 
   $("#detail").innerHTML = `
-    <div class="hero">
+    <div class="hero${photo ? "" : " no-photo"}">
       ${photo ? `<img src="${esc(photo.large || photo.medium)}" alt="${esc(photo.caption || d.name)}">` : ""}
       <button class="back" id="back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>${state.view === "tours" && state.tour ? t("Tour") : state.view === "huts" ? t("All huts") : t("Back")}</button>
       ${photo ? `<span class="credit">© ${esc(photo.copyright)}</span>` : ""}

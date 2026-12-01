@@ -188,6 +188,13 @@ export function initMap(onStyleLoad) {
   });
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }), "bottom-right");
+  // Phones: the sources start folded into their ⓘ button (MapLibre opens them until the first drag; they would
+  // cover a third of the map). A tap on ⓘ still shows them.
+  if (isMobile()) map.once("load", () => {
+    const attrib = document.querySelector(".maplibregl-ctrl-attrib.maplibregl-compact");
+    attrib?.classList.remove("maplibregl-compact-show");
+    attrib?.removeAttribute("open");
+  });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: false } }), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
