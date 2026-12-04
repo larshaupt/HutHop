@@ -82,6 +82,9 @@ body:not([data-view="huts"]) #quick, body:not([data-view="tours"]) #tourQuick { 
 .about-btn:hover { background: var(--bg-soft); border-color: var(--text-faint); }
 .lang { appearance: none; padding: 0; font-size: 12px; font-weight: 600; text-align: center; text-align-last: center; cursor: pointer; }
 .about-btn svg { width: 20px; height: 20px; fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; }
+/* Language, feedback and about: in the top bar on wider screens, behind the "more" button on phones */
+.more-btn, .more-label { display: none; }
+.more-menu, .lang-item { display: contents; }
 
 /* ---------- About dialog ---------- */
 .about {
@@ -208,7 +211,7 @@ input[type="range"] { width: 100%; min-height: 24px; accent-color: var(--text); 
 .results-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px var(--gutter) 6px; color: var(--text-soft); font-size: 13px; }
 .results-head strong { color: var(--text); font-size: 15px; }
 .sort { display: flex; align-items: center; gap: 6px; }
-.sort select { border: 0; background: transparent; font-weight: 500; color: var(--text); cursor: pointer; padding: 2px; min-height: 24px; }
+.sort select { flex: none; border: 0; background: transparent; font-weight: 500; color: var(--text); cursor: pointer; padding: 2px; min-height: 24px; }
 
 /* The whole Huts tab scrolls (filters included), so the list never shrinks to a sliver on short screens. */
 .list { list-style: none; margin: 0; padding: 0 calc(var(--gutter) - 8px) var(--space-m); flex: none; }  /* text on the gutter */
@@ -370,8 +373,9 @@ input[type="range"] { width: 100%; min-height: 24px; accent-color: var(--text); 
 .sentence > span { color: var(--text-soft); }
 .s-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .sentence .input, .sentence .stepper { height: 38px; font-size: 14px; }
-.sentence input[type="date"] { flex: 1 1 140px; width: auto; }
-.sentence select.input { flex: 1 1 150px; width: auto; }
+/* date and flexibility side by side from a 390px phone up; they stack only on the smallest screens */
+.sentence input[type="date"] { flex: 1 1 128px; width: auto; min-width: 0; }
+.sentence select.input { flex: 1 1 136px; width: auto; min-width: 0; }
 .sentence .stepper { display: inline-flex; flex: none; }
 .sentence .chip-picked { height: 38px; font-size: 14px; }
 .sentence .stepper output { min-width: 24px; }
@@ -525,7 +529,9 @@ label.field-label { display: flex; }
 .code.edited { box-shadow: 0 0 0 2px var(--accent); }
 .btn.danger { color: var(--accent); border-color: var(--accent); background: var(--bg); }
 .results-head .add-hut { margin-left: auto; font-size: 13px; }
-.results-head > span, .results-head .add-hut { white-space: nowrap; }  /* longer translations: shrink the sort, not these */
+/* longer translations: "+ Add hut" moves to a second line rather than squeezing the sort to its first letter */
+.results-head > span, .results-head .add-hut { white-space: nowrap; }
+.results-head { flex-wrap: wrap; row-gap: 4px; }
 .results-head .sort { min-width: 0; }
 .results-head .sort select { min-width: 0; max-width: 100%; }
 code { font-size: 12px; background: var(--bg-soft); padding: 0 4px; border-radius: 4px; }
@@ -585,17 +591,18 @@ code { font-size: 12px; background: var(--bg-soft); padding: 0 4px; border-radiu
 
 /* ---------- Mobile: panel becomes a bottom sheet ---------- */
 @media (max-width: 720px) {
-  :root { --peek: 148px; }
+  /* --sheet-h: the open sheet ends just below the search bar (10px + 46px + a gap), not under it */
+  :root { --peek: 148px; --sheet-h: calc(100dvh - 64px); }
   .panel {
     top: auto; left: 0; right: 0; bottom: 0; width: auto;
-    height: 92dvh; border-radius: 18px 18px 0 0;
-    transform: translateY(calc(92dvh - var(--peek)));
+    height: var(--sheet-h); border-radius: 18px 18px 0 0;
+    transform: translateY(calc(var(--sheet-h) - var(--peek)));
     transition: transform .28s cubic-bezier(.2, .8, .2, 1);
   }
-  .panel[data-sheet="half"] { transform: translateY(calc(92dvh - 55dvh)); }
+  .panel[data-sheet="half"] { transform: translateY(calc(var(--sheet-h) - 55dvh)); }
   .panel[data-sheet="full"] { transform: translateY(0); }
   /* Half open, the lower part of the panel is below the screen: leave room so the last items can scroll into view. */
-  .panel[data-sheet="half"] :is(#hutsTab, #toursTab, #mineTab, #detail, #tourDetail) { padding-bottom: calc(92dvh - 55dvh); }
+  .panel[data-sheet="half"] :is(#hutsTab, #toursTab, #mineTab, #detail, #tourDetail) { padding-bottom: calc(var(--sheet-h) - 55dvh); }
   .sheet-handle {
     display: flex; justify-content: center; align-items: center; flex: none;
     height: 26px; border: 0; background: none; padding: 0;
@@ -604,7 +611,25 @@ code { font-size: 12px; background: var(--bg-soft); padding: 0 4px; border-radiu
   /* Drag zones of the sheet (main.js): no browser panning there, so the drag reaches the page */
   .sheet-handle, #tabs { touch-action: none; }
   .search kbd { display: none; }
-  .hero { aspect-ratio: 2 / 1; }
+  .search input { padding-right: 12px; }  /* no "/" hint on phones: the text gets its room */
+  /* A shorter photo, so the name and facts show in the half-open sheet; without a photo just the buttons */
+  .hero { aspect-ratio: 3 / 1; }
+  .hero.no-photo { aspect-ratio: auto; height: 60px; background: none; }
+  .hero.no-photo::after { display: none; }
+  .hero.no-photo :is(.back, .hero-btn) { box-shadow: none; background: var(--bg-soft); }
+  .hero.no-photo + .detail-body { padding-top: var(--space-s); }
+  /* The "more" menu under the top bar */
+  .pill { position: relative; }
+  .more-btn { display: grid; }
+  .more-menu { display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 4; min-width: 210px;
+    flex-direction: column; padding: 6px; background: var(--bg); border-radius: 14px; box-shadow: var(--shadow); }
+  .more-menu.open { display: flex; }
+  .more-label { display: inline; }
+  .more-menu .more-item { display: flex; align-items: center; gap: 12px; width: 100%; height: 44px; padding: 0 12px;
+    border-radius: 10px; font-size: 14px; color: var(--text); text-align: left; white-space: nowrap; cursor: pointer; }
+  .more-menu .more-item:hover { background: var(--bg-soft); }
+  .more-menu .lang-item { justify-content: space-between; }
+  .lang-item .lang { width: 56px; height: 32px; background: var(--bg-soft); border-radius: 99px; }
   .tabs { margin-top: 0; }
   /* Top bar: the search on its own row, then one row of chips and map tools that scrolls sideways */
   .topbar { top: 10px; left: 10px; right: 10px; flex-direction: column; align-items: stretch; gap: 8px; }
@@ -612,7 +637,8 @@ code { font-size: 12px; background: var(--bg-soft); padding: 0 4px; border-radiu
   .bar-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -6px -10px; padding: 6px 10px; }
   .quick { flex-wrap: nowrap; }
   .bar-row > *, .quick > *, .map-tools > * { flex: none; }  /* nothing shrinks: the row scrolls instead */
-  .filters-body { position: fixed; top: 112px; left: 10px; right: 10px; width: auto; max-height: calc(100dvh - 280px); }
+  /* As tall as the screen allows below the chips, so all the filters fit without a hidden scroll */
+  .filters-body { position: fixed; top: 112px; left: 10px; right: 10px; width: auto; max-height: calc(100dvh - 124px); z-index: 4; }
   /* With the sheet fully open, only the search stays above it */
   .topbar:has(~ #panel[data-sheet="full"]) .bar-row { display: none; }
   .maplibregl-ctrl-top-right { top: 104px; }

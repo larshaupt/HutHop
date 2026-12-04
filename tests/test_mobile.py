@@ -307,3 +307,40 @@ def test_flexible_search_from_link(phone: Page, server):
     expect(phone.locator(".tour-card").first).to_be_visible()
     expect(phone.locator(".tour-head").first).to_contain_text(re.compile(r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+ \w+ · "))
     no_sideways_scroll(phone)
+
+
+def test_top_bar_leaves_room_for_the_search(phone: Page, server):
+    """Language, feedback and about sit behind one button, so the search shows its placeholder; the menu works."""
+    phone.goto(server)
+    assert phone.locator(".search").bounding_box()["width"] >= 140
+    expect(phone.locator("#aboutBtn")).to_be_hidden()
+    phone.locator("#moreBtn").click()
+    expect(phone.locator("#moreBtn")).to_have_attribute("aria-expanded", "true")
+    phone.locator("#aboutBtn").click()
+    expect(phone.locator("#about")).to_be_visible()
+    expect(phone.locator("#moreMenu")).to_be_hidden()  # closed once a choice is made
+    no_sideways_scroll(phone)
+
+
+def test_map_sources_start_folded(phone: Page, server):
+    phone.goto(server)
+    phone.wait_for_function("document.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact:not([open])')")
+    assert phone.locator(".maplibregl-ctrl-attrib").bounding_box()["height"] < 40  # just the ⓘ button
+
+
+def test_all_filters_fit_on_screen(phone: Page, server):
+    phone.goto(server)
+    phone.locator("#filters summary").click()
+    body = phone.locator(".filters-body")
+    expect(body).to_be_visible()
+    assert body.evaluate("e => e.scrollHeight <= e.clientHeight")  # nothing hidden behind a scroll
+    expect(phone.locator("#operator")).to_be_in_viewport()
+
+
+def test_open_sheet_stays_below_the_search(phone: Page, server):
+    phone.goto(server)
+    phone.locator("#sheetHandle").click()
+    phone.locator("#sheetHandle").click()
+    expect(phone.locator("#panel")).to_have_attribute("data-sheet", "full")
+    phone.wait_for_timeout(400)  # the sheet's transition
+    assert phone.locator("#panel").bounding_box()["y"] >= phone.locator(".pill").bounding_box()["y"] + 46

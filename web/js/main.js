@@ -107,16 +107,25 @@ function bindGlobalEvents() {
     if (isMobile()) setSheet("peek");
     showAll();
   });
-  // The filters popover closes on a click elsewhere
+  // Phones: the "more" menu (language, feedback, about); it closes once a choice is made
+  const setMore = (open) => {
+    $("#moreMenu").classList.toggle("open", open);
+    $("#moreBtn").setAttribute("aria-expanded", String(open));
+  };
+  $("#moreBtn").addEventListener("click", () => setMore(!$("#moreMenu").classList.contains("open")));
+  $("#moreMenu").addEventListener("click", (e) => { if (e.target.closest("button")) setMore(false); });
+  // The filters popover and the "more" menu close on a click elsewhere
   document.addEventListener("click", (e) => {
     if (!e.target.closest("#filters")) $("#filters").open = false;
+    if (!e.target.closest("#moreMenu, #moreBtn")) setMore(false);
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "/" && !e.target.closest("input, textarea")) {
       e.preventDefault();
       $("#q").focus();
     } else if (e.key === "Escape") {
-      if ($("#filters").open) $("#filters").open = false;
+      if ($("#moreMenu").classList.contains("open")) setMore(false);
+      else if ($("#filters").open) $("#filters").open = false;
       else if (state.hut) closeDetail();
       else if (state.tour || state.tid) closeTour();
       else if (document.activeElement === $("#q")) $("#q").blur();
@@ -139,10 +148,10 @@ let sheetDragged = false;
 function bindSheetDrag() {
   const panel = $("#panel");
   let drag = null;
-  // translateY of each position, as in style.css: the panel is 92dvh high, half shows 55dvh, peek shows --peek
+  // translateY of each position, as in style.css: the panel is --sheet-h high, half shows 55dvh, peek shows --peek
   const offsets = () => {
     const h = panel.offsetHeight, peek = parseFloat(getComputedStyle(panel).getPropertyValue("--peek")) || 148;
-    return { full: 0, half: h - (h / 0.92) * 0.55, peek: h - peek };
+    return { full: 0, half: h - window.innerHeight * 0.55, peek: h - peek };
   };
   panel.addEventListener("pointerdown", (e) => {
     if (!isMobile() || !e.isPrimary || !e.target.closest(DRAG_ZONES)) return;

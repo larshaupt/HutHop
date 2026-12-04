@@ -7,6 +7,7 @@ export default {
 "Expand or collapse panel": "Bereich auf- oder zuklappen",
 "Swiss mountain huts": "Schweizer Berghütten",
 "Language": "Sprache",
+"More": "Mehr",
 "Settings": "Einstellungen",
 "Settings: hardest trail, altitude, pace, units, …": "Einstellungen: schwierigster Weg, Höhe, Tempo, Einheiten, …",
 "Send feedback": "Feedback senden",
