@@ -208,6 +208,7 @@ def test_search_everywhere_unless_limited_to_the_map(phone: Page, server):
     phone.locator("#tFind").click()
     expect(phone.locator(".tour-card").first).to_be_visible()
     assert "tb=" not in phone.url  # all huts, whatever the map shows
+    phone.locator("#tourSummary").click()  # the form folded away once tours were found
     phone.get_by_label("Only in the area visible on the map").check()
     phone.locator("#tFind").click()
     expect(phone).to_have_url(re.compile(r"tb=[-\d.]+%2C"))
@@ -364,18 +365,25 @@ def test_filters_sheet_shows_what_it_finds(phone: Page, server):
     expect(phone.locator("#activeCount")).to_have_text("1")
 
 
-def test_hut_photo_leaves_room_for_the_name(phone: Page, server):
-    """A photo's own height doesn't stretch the short (3:1) header, so the name shows in the half-open sheet."""
-    photo = "data:image/svg+xml," + quote("<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='750'/>")
+def fake_photos(page: Page, n: int):
+    """Give every hut n photos (the seeded ones have none)."""
+    photos = [{"large": "data:image/svg+xml," + quote(f"<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='750'>"
+                                                       f"<rect width='1200' height='750' fill='#{i}{i}{i}'/></svg>"),
+               "caption": "", "copyright": f"Photographer {i + 1}"} for i in range(n)]
     # In the page: the service worker answers the API, out of reach of Playwright's routing
-    phone.add_init_script(r"""{
+    page.add_init_script(r"""{
         const fetch = window.fetch;
         window.fetch = async (url, ...rest) => {
             const res = await fetch(url, ...rest);
             if (!/\/api\/huts\/\d+$/.test(String(url))) return res;
-            return Response.json({ ...await res.json(), photos: [{ large: PHOTO, caption: "", copyright: "x" }] });
+            return Response.json({ ...await res.json(), photos: PHOTOS });
         };
-    }""".replace("PHOTO", json.dumps(photo)))
+    }""".replace("PHOTOS", json.dumps(photos)))
+
+
+def test_hut_photo_leaves_room_for_the_name(phone: Page, server):
+    """A photo's own height doesn't stretch the short (3:1) header, so the name shows in the half-open sheet."""
+    fake_photos(phone, 1)
     phone.goto(server)
     phone.locator("#sheetHandle").click()
     phone.locator("#list .hut").first.click()
@@ -383,6 +391,54 @@ def test_hut_photo_leaves_room_for_the_name(phone: Page, server):
     hero = phone.locator("#detail .hero").bounding_box()
     assert hero["height"] <= hero["width"] / 3 + 1
     expect(phone.locator("#detail h2")).to_be_in_viewport()
+    expect(phone.locator("#heroCount")).to_have_count(0)  # one photo: nothing to count
+
+
+def test_hut_photos_swipe(phone: Page, server):
+    fake_photos(phone, 3)
+    phone.goto(server)
+    phone.locator("#sheetHandle").click()
+    phone.locator("#list .hut").first.click()
+    expect(phone.locator("#heroCount")).to_have_text("1 / 3")
+    expect(phone.locator(".hero-arrow.next")).to_be_hidden()  # touch: swipe, no arrows
+    strip = phone.locator("#heroStrip")
+    strip.evaluate("e => e.scrollTo(e.clientWidth * 2, 0)")
+    expect(phone.locator("#heroCount")).to_have_text("3 / 3")
+    expect(phone.locator("#heroCredit")).to_have_text("© Photographer 3")
+    hero = phone.locator("#detail .hero").bounding_box()
+    assert hero["height"] <= hero["width"] / 3 + 1
+    no_sideways_scroll(phone)
+
+
+def test_tour_form_folds_into_a_summary(phone: Page, server):
+    phone.goto(server + SEARCH)
+    phone.reload()
+    phone.locator("#sheetHandle").click()
+    expect(phone.locator("#tourSummary")).to_be_hidden()
+    phone.locator("#tFind").click()
+    expect(phone.locator(".tour-card").first).to_be_visible()
+    expect(phone.locator("#tourForm")).to_be_hidden()
+    summary = phone.locator("#tourSummary")
+    expect(summary).to_contain_text("2 people")
+    expect(phone.locator("#tourResults .results-head")).to_be_in_viewport()
+    summary.click()
+    expect(phone.locator("#tourForm")).to_be_visible()
+    expect(phone.locator("#tFind")).to_be_visible()
+
+
+def test_tour_actions_fit_one_row(phone: Page, server):
+    phone.goto(server + SEARCH + "&tour=1")
+    phone.reload()
+    expect(phone.locator("#tourDetail h2")).to_be_visible()
+    phone.wait_for_timeout(500)  # the sheet has settled
+    tops = phone.evaluate("""() => new Set(["#tourBook", "#tourEdit", "#tourKeep", "#tourShare"]
+        .map((sel) => Math.round(document.querySelector(sel).getBoundingClientRect().top))).size""")
+    assert tops == 1  # one row
+    for sel in ("#tourEdit", "#tourKeep", "#tourShare"):
+        box = phone.locator(sel).bounding_box()
+        assert box["width"] >= 44 and box["height"] >= 44
+    expect(phone.locator("#tourDetail .source p")).to_be_hidden()  # folded: "Data sources"
+    no_sideways_scroll(phone)
 
 
 def test_picked_hut_leaves_no_search_behind(phone: Page, server):

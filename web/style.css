@@ -269,6 +269,19 @@ input[type="range"] { width: 100%; min-height: 24px; accent-color: var(--text); 
 .contact span { color: var(--text-soft); flex: none; }
 .contact b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .contact a:hover b { text-decoration: underline; }
+.hero-strip { position: absolute; inset: 0; display: flex; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: none; }
+.hero-strip::-webkit-scrollbar { display: none; }
+.hero .hero-strip img { position: static; flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+.hero-count { position: absolute; left: 50%; bottom: 8px; z-index: 1; transform: translateX(-50%); padding: 2px 8px; border-radius: 99px;
+  background: rgb(0 0 0 / .45); color: #fff; font-size: 11.5px; font-weight: 600; pointer-events: none; }
+.hero-arrow { position: absolute; top: 50%; z-index: 1; transform: translateY(-50%); display: grid; place-items: center;
+  width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .85); color: var(--text);
+  font-size: 22px; line-height: 1; box-shadow: var(--shadow); opacity: 0; transition: opacity .15s; }
+.hero-arrow.prev { left: 10px; } .hero-arrow.next { right: 10px; }
+.hero-arrow[hidden] { display: none; }
+.hero:hover .hero-arrow, .hero-arrow:focus-visible { opacity: 1; }
+@media (hover: none) { .hero-arrow { display: none; } }  /* touch: swipe */
 .hero .credit { position: absolute; right: 10px; bottom: 6px; z-index: 1; color: rgb(255 255 255 / .85); font-size: 10.5px; }
 .back {
   position: absolute; top: 12px; left: 12px; z-index: 1;
@@ -420,6 +433,15 @@ label.field-label { display: flex; }
 .search .suggest { top: 44px; }
 
 #tAreaHint { margin-top: 6px; }
+.tour-summary {
+  display: flex; align-items: center; gap: var(--space-s); width: calc(100% - 2 * var(--gutter)); min-height: 44px;
+  margin: var(--space-xs) var(--gutter) 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--bg-soft); color: var(--text); font-size: 13.5px; text-align: left;
+}
+.tour-summary[hidden] { display: none; }
+.tour-summary-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tour-summary-edit { flex: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 720px) { #toursTab.folded .tour-form { display: none; } }
 #tourResults { padding: 0 var(--gutter) var(--space-l); }
 #tourResults .results-head { padding: var(--space-m) 0 var(--space-s); }
 #tourResults .empty b { color: var(--text); }
@@ -462,6 +484,21 @@ label.field-label { display: flex; }
 #tourDetail > .tour-nav + .tour-top h2 { margin-top: 0; }
 #tourDetail .tour-nav { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: var(--space-m) var(--gutter); }
 .tour-top .actions { margin-bottom: var(--space-s); }
+.btn .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Wider screens: words; the icons only on phones */
+@media (min-width: 721px) { .tour-actions .btn .icon { display: none; } }
+details.source summary, .export details summary { cursor: pointer; color: var(--text-soft); font-size: 13px; width: max-content; }
+details.source[open] summary, .export details[open] summary { margin-bottom: 6px; }
+@media (max-width: 720px) {
+  #tourDetail .tour-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: var(--space-m); }
+  #tourDetail .tour-actions > .actions { display: contents; }
+  #tourDetail .tour-actions .btn { height: 44px; }
+  #tourDetail .tour-actions #tourBook { flex: 1 1 auto; min-width: 0; padding: 0 14px; }
+  #tourDetail .tour-actions .btn:has(.btn-label) { width: 44px; padding: 0; flex: none; }
+  #tourDetail .tour-actions .btn-label { display: none; }
+  #tourDetail .tour-actions .actions.quiet .btn { font-size: 18px; border-color: var(--line); background: var(--bg); }
+  #tourDetail .tour-actions .actions.quiet .btn[aria-pressed="true"] { color: #8a6d00; background: #fff4c2; border-color: transparent; }
+}
 /* Less important actions: smaller, borderless pills under the main ones */
 .actions.quiet { gap: 6px; }
 .actions.quiet .btn { height: 32px; padding: 0 12px; font-size: 13px; font-weight: 500; border-color: transparent; background: var(--bg-soft); }
@@ -653,6 +690,8 @@ code { font-size: 12px; background: var(--bg-soft); padding: 0 4px; border-radiu
   .panel .quick::-webkit-scrollbar { display: none; }
   .quick > * { flex: none; }  /* nothing shrinks: the row scrolls instead */
   #hutsTab > #quick { position: sticky; top: 0; z-index: 1; background: var(--bg); }
+  #toursTab > #tourQuick { padding-top: var(--space-s); }
+  #tourQuick:not([hidden]) + #tourResults .results-head { padding-top: var(--space-xs); }
   .panel .map-chip { box-shadow: none; border-color: var(--line); }
   .panel .map-chip[aria-pressed="true"] { border-color: var(--text); }
   /* The filters: a sheet from the bottom (in the top layer), as tall as they need, with the huts found as its button */

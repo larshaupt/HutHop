@@ -169,6 +169,10 @@
       </div>
 
       <div class="tab scroll" id="toursTab" hidden>
+        <!-- Phones, once tours are found: the search in one line; a tap opens the form again -->
+        <button type="button" class="tour-summary phone-only" id="tourSummary" hidden>
+          <span class="tour-summary-text" id="tourSummaryText"></span><span class="tour-summary-edit">Change</span>
+        </button>
         <form class="tour-form" id="tourForm" autocomplete="off">
           <!-- The trip in a few short lines: a word, then its control -->
           <div class="sentence">

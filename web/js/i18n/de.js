@@ -536,5 +536,10 @@ export default {
 "{n} tiles could not be loaded.": {"one": "{n} Kachel konnte nicht geladen werden.", "other": "{n} Kacheln konnten nicht geladen werden."},
 "{n} tours were found.": {"one": "{n} Tour wurde gefunden.", "other": "{n} Touren wurden gefunden."},
 "Map layers": "Kartenebenen",
-"Show {n} huts": {"one": "{n} Hütte anzeigen", "other": "{n} Hütten anzeigen"}
+"Show {n} huts": {"one": "{n} Hütte anzeigen", "other": "{n} Hütten anzeigen"},
+"Change": "Ändern",
+"from {name}": "ab {name}",
+"How to import": "So importierst du",
+"Previous photo": "Vorheriges Foto",
+"Next photo": "Nächstes Foto"
 }
