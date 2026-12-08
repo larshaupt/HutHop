@@ -534,5 +534,7 @@ export default {
 "{count} of {total} tours": {"one": "{count} von {total} Tour", "other": "{count} von {total} Touren"},
 "{n} rides between huts": {"one": "Fahrt zwischen Hütten", "other": "{n} Fahrten zwischen Hütten"},
 "{n} tiles could not be loaded.": {"one": "{n} Kachel konnte nicht geladen werden.", "other": "{n} Kacheln konnten nicht geladen werden."},
-"{n} tours were found.": {"one": "{n} Tour wurde gefunden.", "other": "{n} Touren wurden gefunden."}
+"{n} tours were found.": {"one": "{n} Tour wurde gefunden.", "other": "{n} Touren wurden gefunden."},
+"Map layers": "Kartenebenen",
+"Show {n} huts": {"one": "{n} Hütte anzeigen", "other": "{n} Hütten anzeigen"}
 }

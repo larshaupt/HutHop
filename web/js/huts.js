@@ -105,7 +105,8 @@ export function syncControls() {
   $("#bedsLabel").textContent = state.minBeds ? `${state.minBeds}+` : t("Any");
   $("#legend").hidden = !state.month;
 
-  const active = ["month", "hb", "kitchen", "bookable", "fav", "minBeds", "q"].filter((k) => state[k] !== DEFAULTS[k]).length +
+  // Not the search: it shows itself in the search box
+  const active = ["month", "hb", "kitchen", "bookable", "fav", "minBeds"].filter((k) => state[k] !== DEFAULTS[k]).length +
     (state.altMin !== DEFAULTS.altMin || state.altMax !== DEFAULTS.altMax ? 1 : 0) +
     (state.operator !== "all" ? 1 : 0) + (state.month && state.openAs !== "any" ? 1 : 0);
   $("#activeCount").hidden = !active;
@@ -137,6 +138,9 @@ export function bindHutEvents() {
     e.preventDefault();  // keep the focus, so the blur doesn't hide the list before the click
     $("#qList").hidden = true;
     $("#q").blur();
+    // The search has done its job: it doesn't stay behind as a filter of the hut list
+    setState({ q: "" });
+    update();
     selectHut(Number(li.dataset.id));
   });
   $("#sort").addEventListener("change", (e) => { setState({ sort: e.target.value }); update(); });
@@ -150,9 +154,12 @@ export function bindHutEvents() {
     update();
   });
 
-  $("#countriesNote").addEventListener("click", (e) => {
-    if (e.target.closest("#moreCountries")) openSettings("setCountries");
-  });
+  // Above the list, and on phones in the filters
+  document.querySelectorAll(".countries-note").forEach((note) => note.addEventListener("click", (e) => {
+    if (!e.target.closest(".more-countries")) return;
+    $("#filtersBody").hidePopover?.();
+    openSettings("setCountries");
+  }));
 
   const list = $("#list");
   list.addEventListener("click", (e) => {
@@ -188,6 +195,7 @@ export function update() {
   visible = sortHuts(filterHuts());
   $("#count").textContent = visible.length;
   $("#countLabel").textContent = t("huts", { n: visible.length });
+  $("#filtersDone").textContent = t("Show {n} huts", { n: visible.length });
   renderCountriesNote();
   renderList();
   map?.getSource("huts")?.setData(hutsGeoJSON());
@@ -196,10 +204,21 @@ export function update() {
 /** Which countries the list and map show, when not all: a link to choose more. */
 function renderCountriesNote() {
   const chosen = settings().countries;
-  const note = $("#countriesNote");
-  note.hidden = huts.every((h) => chosen.includes(countryChoice(h.country)));
-  note.innerHTML = `${esc(t("Huts in {countries}", { countries: chosen.map((c) => COUNTRY_LABELS[c]).join(", ") }))} · ` +
-    `<button type="button" class="link" id="moreCountries">${t("More countries")}</button>`;
+  const all = huts.every((h) => chosen.includes(countryChoice(h.country)));
+  document.querySelectorAll(".countries-note").forEach((note) => {
+    note.hidden = all;
+    note.innerHTML = `${esc(t("Huts in {countries}", { countries: chosen.map((c) => COUNTRY_LABELS[c]).join(", ") }))} · ` +
+      `<button type="button" class="link more-countries">${t("More countries")}</button>`;
+  });
+}
+
+/** The huts in the chosen countries as map bounds [[w, s], [e, n]] (whatever the filters), or null before they load:
+ * the start view frames the huts, not the empty Jura and Mittelland above them. */
+export function hutBounds() {
+  const shown = huts.filter(inChosenCountries);
+  if (!shown.length) return null;
+  const lons = shown.map((h) => h.lon), lats = shown.map((h) => h.lat);
+  return [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
 }
 
 function renderList() {

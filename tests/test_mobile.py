@@ -4,10 +4,12 @@
 
 Needs a browser: `uv run playwright install chromium`. Map tiles come from the internet."""
 
+import json
 import re
 import socket
 import threading
 import time
+from urllib.parse import quote
 
 import pytest
 import uvicorn
@@ -330,11 +332,74 @@ def test_map_sources_start_folded(phone: Page, server):
 
 def test_all_filters_fit_on_screen(phone: Page, server):
     phone.goto(server)
-    phone.locator("#filters summary").click()
+    phone.locator("#filtersBtn").click()
     body = phone.locator(".filters-body")
     expect(body).to_be_visible()
     assert body.evaluate("e => e.scrollHeight <= e.clientHeight")  # nothing hidden behind a scroll
     expect(phone.locator("#operator")).to_be_in_viewport()
+
+
+def test_top_bar_is_just_the_search(phone: Page, server):
+    """The hut filters sit in the sheet and the map tools behind one button, so the map keeps the room; pinch zooms."""
+    phone.goto(server)
+    expect(phone.locator("#panel #quick")).to_be_attached()
+    assert phone.locator("#topbar").bounding_box()["height"] <= 50  # the search pill alone
+    expect(phone.locator(".maplibregl-ctrl-zoom-in")).to_have_count(0)
+    expect(phone.locator("#trails")).to_be_hidden()
+    phone.locator("#layersBtn").click()
+    phone.locator("#trails").click()
+    expect(phone.locator("#trails")).to_have_attribute("aria-pressed", "true")
+    no_sideways_scroll(phone)
+
+
+def test_filters_sheet_shows_what_it_finds(phone: Page, server):
+    phone.goto(server)
+    phone.locator("#filtersBtn").click()
+    done = phone.locator("#filtersDone")
+    expect(done).to_have_text("Show 4 huts")
+    phone.locator('#operator [data-v="private"]').click()  # the seeded huts are SAC huts
+    expect(done).to_have_text("Show 0 huts")
+    done.click()
+    expect(phone.locator("#filtersBody")).to_be_hidden()
+    expect(phone.locator("#activeCount")).to_have_text("1")
+
+
+def test_hut_photo_leaves_room_for_the_name(phone: Page, server):
+    """A photo's own height doesn't stretch the short (3:1) header, so the name shows in the half-open sheet."""
+    photo = "data:image/svg+xml," + quote("<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='750'/>")
+    # In the page: the service worker answers the API, out of reach of Playwright's routing
+    phone.add_init_script(r"""{
+        const fetch = window.fetch;
+        window.fetch = async (url, ...rest) => {
+            const res = await fetch(url, ...rest);
+            if (!/\/api\/huts\/\d+$/.test(String(url))) return res;
+            return Response.json({ ...await res.json(), photos: [{ large: PHOTO, caption: "", copyright: "x" }] });
+        };
+    }""".replace("PHOTO", json.dumps(photo)))
+    phone.goto(server)
+    phone.locator("#sheetHandle").click()
+    phone.locator("#list .hut").first.click()
+    expect(phone.locator("#detail .hero img")).to_be_visible()
+    hero = phone.locator("#detail .hero").bounding_box()
+    assert hero["height"] <= hero["width"] / 3 + 1
+    expect(phone.locator("#detail h2")).to_be_in_viewport()
+
+
+def test_picked_hut_leaves_no_search_behind(phone: Page, server):
+    phone.goto(server + "#v=tours")
+    phone.locator("#q").fill("Hut C")
+    phone.locator("#qList li[data-id]").click()
+    expect(phone.locator("#detail h2")).to_have_text("Hut C")
+    expect(phone.locator("#q")).to_have_value("")
+    expect(phone.locator("#activeCount")).to_be_hidden()
+
+
+def test_tour_options_are_easy_to_tap(phone: Page, server):
+    phone.goto(server + "#v=tours")
+    phone.locator("#sheetHandle").click()
+    phone.locator("#sheetHandle").click()
+    for label in phone.locator("#tourForm .check").all():
+        assert label.bounding_box()["height"] >= 44
 
 
 def test_open_sheet_stays_below_the_search(phone: Page, server):
