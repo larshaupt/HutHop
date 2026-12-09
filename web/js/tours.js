@@ -643,6 +643,9 @@ export function redrawTour() {
 function drawListed() {
   const show = state.view === "tours" && $("#tourDetail").hidden && $("#detail").hidden && !$("#browse").hidden;
   map?.getSource("tours-listed")?.setData(show ? { type: "FeatureCollection", features: listed } : EMPTY);
+  // The hut dots fade behind the found tours, so their thin lines show at country zoom
+  const fade = show && listed.length ? 0.3 : 1;
+  if (map?.getLayer("huts")) for (const prop of ["circle-opacity", "circle-stroke-opacity"]) map.setPaintProperty("huts", prop, fade);
 }
 
 /** A found tour's line on the map: hover shows the tour and marks its card, a click opens it (a hut under the

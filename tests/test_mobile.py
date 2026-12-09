@@ -426,6 +426,27 @@ def test_tour_form_folds_into_a_summary(phone: Page, server):
     expect(phone.locator("#tFind")).to_be_visible()
 
 
+def test_a_link_to_another_view_switches_to_it(phone: Page, server):
+    phone.goto(server)
+    expect(phone.locator("#hutsTab")).to_be_visible()
+    phone.goto(server + "#v=tours")  # only the hash changes: no new page load
+    expect(phone.locator("#toursTab")).to_be_attached()
+    expect(phone.locator("#tabs [aria-selected=true]")).to_have_attribute("data-view", "tours")
+    expect(phone.locator("#toursTab")).not_to_have_attribute("hidden", "")
+
+
+def test_hut_dots_fade_behind_found_tours(phone: Page, server):
+    hut_opacity = """async () => (await import('/js/map.js')).map.getPaintProperty('huts', 'circle-opacity') ?? 1"""
+    phone.goto(server + SEARCH)
+    phone.reload()
+    phone.locator("#sheetHandle").click()
+    phone.locator("#tFind").click()
+    expect(phone.locator(".tour-card").first).to_be_visible()
+    assert phone.evaluate(hut_opacity) == 0.3
+    phone.locator("#tabs [data-view=huts]").click()
+    assert phone.evaluate(hut_opacity) == 1
+
+
 def test_tour_actions_fit_one_row(phone: Page, server):
     phone.goto(server + SEARCH + "&tour=1")
     phone.reload()

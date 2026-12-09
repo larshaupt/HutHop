@@ -145,8 +145,10 @@ function bindGlobalEvents() {
     }
   });
   window.addEventListener("hashchange", () => {
-    const previousHut = state.hut;
+    const previousHut = state.hut, previousView = state.view;
     reloadFromHash();
+    if (state.view !== previousView) setView(state.view);  // e.g. a link to #v=tours
+    else if (state.view === "tours") syncTourForm();
     update();
     if (state.hut !== previousHut) state.hut ? selectHut(state.hut) : closeDetail();
   });
