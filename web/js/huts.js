@@ -105,7 +105,8 @@ export function syncControls() {
   $("#bedsLabel").textContent = state.minBeds ? `${state.minBeds}+` : t("Any");
   $("#legend").hidden = !state.month;
 
-  const active = ["month", "hb", "kitchen", "bookable", "fav", "minBeds", "q"].filter((k) => state[k] !== DEFAULTS[k]).length +
+  // Not the search: it shows itself in the search box
+  const active = ["month", "hb", "kitchen", "bookable", "fav", "minBeds"].filter((k) => state[k] !== DEFAULTS[k]).length +
     (state.altMin !== DEFAULTS.altMin || state.altMax !== DEFAULTS.altMax ? 1 : 0) +
     (state.operator !== "all" ? 1 : 0) + (state.month && state.openAs !== "any" ? 1 : 0);
   $("#activeCount").hidden = !active;
@@ -137,6 +138,9 @@ export function bindHutEvents() {
     e.preventDefault();  // keep the focus, so the blur doesn't hide the list before the click
     $("#qList").hidden = true;
     $("#q").blur();
+    // The search has done its job: it doesn't stay behind as a filter of the hut list
+    setState({ q: "" });
+    update();
     selectHut(Number(li.dataset.id));
   });
   $("#sort").addEventListener("change", (e) => { setState({ sort: e.target.value }); update(); });
@@ -150,9 +154,12 @@ export function bindHutEvents() {
     update();
   });
 
-  $("#countriesNote").addEventListener("click", (e) => {
-    if (e.target.closest("#moreCountries")) openSettings("setCountries");
-  });
+  // Above the list, and on phones in the filters
+  document.querySelectorAll(".countries-note").forEach((note) => note.addEventListener("click", (e) => {
+    if (!e.target.closest(".more-countries")) return;
+    $("#filtersBody").hidePopover?.();
+    openSettings("setCountries");
+  }));
 
   const list = $("#list");
   list.addEventListener("click", (e) => {
@@ -188,6 +195,7 @@ export function update() {
   visible = sortHuts(filterHuts());
   $("#count").textContent = visible.length;
   $("#countLabel").textContent = t("huts", { n: visible.length });
+  $("#filtersDone").textContent = t("Show {n} huts", { n: visible.length });
   renderCountriesNote();
   renderList();
   map?.getSource("huts")?.setData(hutsGeoJSON());
@@ -196,10 +204,21 @@ export function update() {
 /** Which countries the list and map show, when not all: a link to choose more. */
 function renderCountriesNote() {
   const chosen = settings().countries;
-  const note = $("#countriesNote");
-  note.hidden = huts.every((h) => chosen.includes(countryChoice(h.country)));
-  note.innerHTML = `${esc(t("Huts in {countries}", { countries: chosen.map((c) => COUNTRY_LABELS[c]).join(", ") }))} · ` +
-    `<button type="button" class="link" id="moreCountries">${t("More countries")}</button>`;
+  const all = huts.every((h) => chosen.includes(countryChoice(h.country)));
+  document.querySelectorAll(".countries-note").forEach((note) => {
+    note.hidden = all;
+    note.innerHTML = `${esc(t("Huts in {countries}", { countries: chosen.map((c) => COUNTRY_LABELS[c]).join(", ") }))} · ` +
+      `<button type="button" class="link more-countries">${t("More countries")}</button>`;
+  });
+}
+
+/** The huts in the chosen countries as map bounds [[w, s], [e, n]] (whatever the filters), or null before they load:
+ * the start view frames the huts, not the empty Jura and Mittelland above them. */
+export function hutBounds() {
+  const shown = huts.filter(inChosenCountries);
+  if (!shown.length) return null;
+  const lons = shown.map((h) => h.lon), lats = shown.map((h) => h.lat);
+  return [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
 }
 
 function renderList() {
@@ -434,6 +453,23 @@ function websiteSection(w) {
   </div>`;
 }
 
+/** Several photos: swipe (or scroll) through them; arrows for a mouse; the count and credit follow. */
+function bindPhotos(photos) {
+  const strip = $("#heroStrip");
+  const index = () => Math.round(strip.scrollLeft / strip.clientWidth);
+  const sync = () => {
+    const i = Math.min(photos.length - 1, Math.max(0, index()));
+    $("#heroCount").textContent = `${i + 1} / ${photos.length}`;
+    $("#heroCredit").textContent = `© ${photos[i].copyright}`;
+    $(".hero-arrow.prev").hidden = i === 0;
+    $(".hero-arrow.next").hidden = i === photos.length - 1;
+  };
+  strip.addEventListener("scroll", () => requestAnimationFrame(sync), { passive: true });
+  for (const b of document.querySelectorAll(".hero-arrow")) {
+    b.addEventListener("click", () => strip.scrollTo({ left: (index() + Number(b.dataset.photo)) * strip.clientWidth, behavior: "smooth" }));
+  }
+}
+
 function renderDetail(d) {
   const photo = d.photos[0];
   const currentMonth = new Date().getMonth();
@@ -472,9 +508,13 @@ function renderDetail(d) {
 
   $("#detail").innerHTML = `
     <div class="hero${photo ? "" : " no-photo"}">
-      ${photo ? `<img src="${esc(photo.large || photo.medium)}" alt="${esc(photo.caption || d.name)}">` : ""}
+      ${photo ? `<div class="hero-strip" id="heroStrip">${d.photos.map((p, i) =>
+        `<img src="${esc(p.large || p.medium)}" alt="${esc(p.caption || d.name)}"${i ? ' loading="lazy"' : ""} decoding="async">`).join("")}</div>` : ""}
+      ${d.photos.length > 1 ? `<button class="hero-arrow prev" data-photo="-1" aria-label="${t("Previous photo")}" hidden>‹</button>
+        <button class="hero-arrow next" data-photo="1" aria-label="${t("Next photo")}">›</button>
+        <span class="hero-count" id="heroCount">1 / ${d.photos.length}</span>` : ""}
       <button class="back" id="back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>${state.view === "tours" && state.tour ? t("Tour") : state.view === "huts" ? t("All huts") : t("Back")}</button>
-      ${photo ? `<span class="credit">© ${esc(photo.copyright)}</span>` : ""}
+      ${photo ? `<span class="credit" id="heroCredit">© ${esc(photo.copyright)}</span>` : ""}
       <div class="hero-tools">
         <button class="hero-btn" id="hutShare" aria-label="${t("Share this hut")}" title="${t("Share this hut")}">${SHARE_ICON}</button>
         <button class="hero-btn fav-toggle" id="favourite" aria-pressed="${isFavourite(d.id)}" aria-label="${t("Favourite")}"
@@ -522,6 +562,7 @@ function renderDetail(d) {
         <a href="#" data-edit-hut="${d.id}">${t("Edit hut data")}</a></p>
     </div>`;
   $("#back").addEventListener("click", closeDetail);
+  if (d.photos.length > 1) bindPhotos(d.photos);
   $("#addHutCountry")?.addEventListener("click", () => {
     setSettings({ countries: [...settings().countries, countryChoice(d.country)] });
   });

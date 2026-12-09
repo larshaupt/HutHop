@@ -1,7 +1,7 @@
 // Tour planner: form, search, result cards (sorted here, without a new search), "My tours", opening a tour (a
 // search result, or by id: my tours, shared links, the editor), map drawing.
-import { $, CATEGORY, EMPTY, categoryColor, categoryName, costTitle, decodePolyline, esc, formatCost, formatMinutes, localIso,
-  modeLabel, revealPanel, shareLink } from "./util.js";
+import { $, CATEGORY, EMPTY, categoryColor, categoryName, costTitle, decodePolyline, esc, formatCost, formatMinutes, isMobile,
+  localIso, modeLabel, revealPanel, setSheet, shareLink } from "./util.js";
 import { setState, state } from "./state.js";
 import { t as tr } from "./i18n.js";  // t is a tour here
 import { distanceValue, distanceUnit, formatHeight, settings, settingsParams, settingsQuery } from "./settings.js";
@@ -118,6 +118,19 @@ export function syncTourForm() {
   $("#tStartName").textContent = state.tStartName;
   $("#tAreaField").hidden = !!state.tStart;
   $("#tArea").checked = state.tArea;
+  $("#tourSummaryText").textContent = [
+    state.tStart ? tr("from {name}", { name: state.tStartName }) : "",
+    formatDay(state.tDate) + (state.tFlex ? ` +${state.tFlex}` : ""),
+    `${state.tNights} ${tr("nights", { n: state.tNights })}`,
+    `${state.tPeople} ${tr("people", { n: state.tPeople })}`,
+    `${state.tMin}–${state.tMax} h`,
+  ].filter(Boolean).join(" · ");
+}
+
+/** Phones: once tours are found the form folds into its one-line summary, so the results start at the top. */
+function foldForm(on) {
+  $("#toursTab").classList.toggle("folded", on);
+  $("#tourSummary").hidden = !on;
 }
 
 export function bindTourForm() {
@@ -146,6 +159,10 @@ export function bindTourForm() {
   $("#tArea").addEventListener("change", (e) => setState({ tArea: e.target.checked }));
   bindStopPicker();
   bindYourTours();
+  $("#tourSummary").addEventListener("click", () => {
+    foldForm(false);
+    $("#toursTab").scrollTop = 0;
+  });
   $("#tourQuick").addEventListener("click", (e) => {
     const b = e.target.closest("[data-rfilter]");
     if (b) toggleResultFilter(b.dataset.rfilter);
@@ -282,6 +299,11 @@ export async function runTourSearch() {
     }
   }
   sortResults();
+  foldForm(results.tours.length > 0);
+  if (isMobile()) {
+    $("#toursTab").scrollTop = 0;
+    if ($("#panel").dataset.sheet === "full") setSheet("half");  // the found tours on the map, the list below
+  }
   // The open tour by its id (new settings can move it or drop it); a shared link's tour by its position.
   const n = current && state.tour ? order.findIndex((t) => t.id === current.id) + 1 : state.tour;
   shown = Math.max(PAGE, Math.ceil(n / PAGE) * PAGE);

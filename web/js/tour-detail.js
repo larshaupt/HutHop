@@ -177,14 +177,17 @@ export function renderTourDetail(t, { kept = false, booking = false, people = 2,
       ${outsideSettings(t)}
       ${unofficialWarning(t)}
       ${tourCost(t)}
+      <!-- Phones: one row, the smaller actions as icons (GPX is under "Take it to Komoot") -->
+      <div class="tour-actions">
       <div class="actions">
         <button class="btn${booking ? "" : " primary"}" id="tourBook" aria-pressed="${booking}">${booking ? tr("Hide booking") : tr("Book this tour")}</button>
-        <button class="btn" id="tourEdit">${tr("Edit tour")}</button>
+        <button class="btn" id="tourEdit" aria-label="${tr("Edit tour")}">${ICON.edit}<span class="btn-label">${tr("Edit tour")}</span></button>
       </div>
       <div class="actions quiet">
-        <button class="btn" id="tourKeep" aria-pressed="${kept}">${kept ? `★ ${tr("In my tours")}` : `☆ ${tr("Add to my tours")}`}</button>
-        <a class="btn" href="/api/tours/${encodeURIComponent(t.id)}/gpx" download>↓ GPX</a>
-        <button class="btn" id="tourShare">${tr("Share")}</button>
+        <button class="btn" id="tourKeep" aria-pressed="${kept}" aria-label="${kept ? tr("In my tours") : tr("Add to my tours")}">${kept ? "★" : "☆"}<span class="btn-label">${kept ? tr("In my tours") : tr("Add to my tours")}</span></button>
+        <a class="btn desktop-only" href="/api/tours/${encodeURIComponent(t.id)}/gpx" download>↓ GPX</a>
+        <button class="btn" id="tourShare" aria-label="${tr("Share")}">${ICON.share}<span class="btn-label">${tr("Share")}</span></button>
+      </div>
       </div>
       ${kept ? `<p class="hint" id="offlineStatus" data-tour="${esc(t.id)}">${esc(offlineStatus(t.id))}</p>` : ""}
     </div>
@@ -192,7 +195,7 @@ export function renderTourDetail(t, { kept = false, booking = false, people = 2,
       ${booking ? bookingPanel(t, people) : ""}
       <ol class="timeline">${rows}</ol>
       ${exportPanel(t)}
-      <p class="source">${tr("Trails from swisstopo, outside Switzerland and Liechtenstein from OpenStreetMap; walking times use the Swiss hiking-time formula without breaks. Opening data from the SAC, for huts abroad from their booking calendar; free beds from hut-reservation.org (cached up to 10 minutes; not a reservation). Weather: MeteoSwiss forecast (via Open-Meteo; DWD's on Austria's eastern edge, which MeteoSwiss's model doesn't cover) at the day's hut, for the next 5 days. Trail closures (Swiss Hiking Federation) and military shooting notices from map.geo.admin.ch, for Switzerland only. Check conditions, weather and official sources before you go.")}</p>
+      <details class="source"><summary>${tr("Data sources")}</summary><p>${tr("Trails from swisstopo, outside Switzerland and Liechtenstein from OpenStreetMap; walking times use the Swiss hiking-time formula without breaks. Opening data from the SAC, for huts abroad from their booking calendar; free beds from hut-reservation.org (cached up to 10 minutes; not a reservation). Weather: MeteoSwiss forecast (via Open-Meteo; DWD's on Austria's eastern edge, which MeteoSwiss's model doesn't cover) at the day's hut, for the next 5 days. Trail closures (Swiss Hiking Federation) and military shooting notices from map.geo.admin.ch, for Switzerland only. Check conditions, weather and official sources before you go.")}</p></details>
     </div>`;
   dayNotes(t);
 }
@@ -205,10 +208,16 @@ function exportPanel(t) {
   return `<section class="export">
       <h3>${tr("Take it to Komoot or the swisstopo app")}</h3>
       <div class="actions">${days}<a class="btn" href="${url}" download>${tr("Whole tour")}</a></div>
-      <p>${tr("<b>Komoot:</b> download one file per day, then upload each at {link}. <b>swisstopo app:</b> on your phone, open the downloaded file and share it to the swisstopo app (or in the app: Tours, +, Import GPX/KML).",
-        { link: '<a href="https://www.komoot.com/upload" target="_blank" rel="noopener">komoot.com/upload</a>' })}</p>
+      <details><summary>${tr("How to import")}</summary><p>${tr("<b>Komoot:</b> download one file per day, then upload each at {link}. <b>swisstopo app:</b> on your phone, open the downloaded file and share it to the swisstopo app (or in the app: Tours, +, Import GPX/KML).",
+        { link: '<a href="https://www.komoot.com/upload" target="_blank" rel="noopener">komoot.com/upload</a>' })}</p></details>
     </section>`;
 }
+
+// Lucide icons (ISC licence)
+const ICON = {
+  edit: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.17 6.81a2.83 2.83 0 0 0-4-4L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg>',
+  share: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg>',
+};
 
 const warnings = new Map(); // tour id → promise of { days, error }, for the page's life (the server caches an hour)
 

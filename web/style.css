@@ -139,17 +139,21 @@ body:not([data-view="huts"]) #quick, body:not([data-view="tours"]) #tourQuick { 
 .tab.scroll, #hutsTab { overflow-y: auto; overscroll-behavior: contain; }
 
 /* ---------- Filters ---------- */
-/* A chip in the top bar that opens the remaining filters as a popover below it */
-.filters { position: relative; }
-.filters summary { display: inline-flex; align-items: center; gap: 6px; list-style: none; user-select: none; color: var(--text); }
-.filters summary::-webkit-details-marker { display: none; }
-.filters summary::after {
+/* A chip that opens the remaining filters: a popover (top layer) below it, placed by main.js; on phones a sheet */
+.filters-btn { display: inline-flex; align-items: center; gap: 6px; user-select: none; color: var(--text); }
+.filters-btn::after {
   content: ""; width: 6px; height: 6px; margin: -3px 0 0 2px;
   border-right: 2px solid var(--text-faint); border-bottom: 2px solid var(--text-faint); transform: rotate(45deg);
 }
-.filters[open] summary::after { transform: rotate(-135deg); margin-top: 3px; }
-.filters-body { position: absolute; top: 44px; left: 0; width: 360px; max-height: calc(100dvh - 120px); overflow-y: auto;
+.filters-btn[aria-expanded="true"]::after { transform: rotate(-135deg); margin-top: 3px; }
+.filters-body { position: fixed; inset: auto; margin: 0; border: 0; color: var(--text);
+  width: 360px; max-height: calc(100dvh - 120px); overflow-y: auto;
   padding: 14px 16px 2px; background: var(--bg); border-radius: 14px; box-shadow: var(--shadow); }
+.filters-body .season-key { padding: 0; margin-top: var(--space-s); }
+.filters-body .countries-note { padding: 0 0 var(--space-m); }
+/* Phones (max-width: 720px) and wider screens each show some things in their own place */
+@media (min-width: 721px) { .phone-only { display: none !important; } }
+@media (max-width: 720px) { .desktop-only { display: none !important; } }
 .filters-head { display: flex; align-items: center; margin-bottom: 12px; }
 .active-count { background: var(--accent); color: #fff; border-radius: 99px; font-size: 11px; padding: 0 7px; line-height: 18px; }
 .link { background: none; border: 0; padding: 0; min-height: 24px; color: var(--accent); font-weight: 500; font-size: 13px; order: 2; margin-left: auto; }
@@ -249,8 +253,9 @@ input[type="range"] { width: 100%; min-height: 24px; accent-color: var(--text); 
 
 /* ---------- Detail ---------- */
 #detail, #tourDetail { overflow-y: auto; overscroll-behavior: contain; }
-.hero { position: relative; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #3b4a42, #1d2521); flex: none; }
-.hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* The photo fills the frame: in the flow, its own height would stretch the frame past its aspect ratio */
+.hero { position: relative; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #3b4a42, #1d2521); flex: none; overflow: hidden; }
+.hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / .35), transparent 30%, transparent 70%, rgb(0 0 0 / .25)); pointer-events: none; }
 .hero-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hero-tools { position: absolute; top: 12px; right: 12px; z-index: 1; display: flex; gap: 8px; }
@@ -264,6 +269,19 @@ input[type="range"] { width: 100%; min-height: 24px; accent-color: var(--text); 
 .contact span { color: var(--text-soft); flex: none; }
 .contact b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .contact a:hover b { text-decoration: underline; }
+.hero-strip { position: absolute; inset: 0; display: flex; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: none; }
+.hero-strip::-webkit-scrollbar { display: none; }
+.hero .hero-strip img { position: static; flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+.hero-count { position: absolute; left: 50%; bottom: 8px; z-index: 1; transform: translateX(-50%); padding: 2px 8px; border-radius: 99px;
+  background: rgb(0 0 0 / .45); color: #fff; font-size: 11.5px; font-weight: 600; pointer-events: none; }
+.hero-arrow { position: absolute; top: 50%; z-index: 1; transform: translateY(-50%); display: grid; place-items: center;
+  width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .85); color: var(--text);
+  font-size: 22px; line-height: 1; box-shadow: var(--shadow); opacity: 0; transition: opacity .15s; }
+.hero-arrow.prev { left: 10px; } .hero-arrow.next { right: 10px; }
+.hero-arrow[hidden] { display: none; }
+.hero:hover .hero-arrow, .hero-arrow:focus-visible { opacity: 1; }
+@media (hover: none) { .hero-arrow { display: none; } }  /* touch: swipe */
 .hero .credit { position: absolute; right: 10px; bottom: 6px; z-index: 1; color: rgb(255 255 255 / .85); font-size: 10.5px; }
 .back {
   position: absolute; top: 12px; left: 12px; z-index: 1;
@@ -415,6 +433,15 @@ label.field-label { display: flex; }
 .search .suggest { top: 44px; }
 
 #tAreaHint { margin-top: 6px; }
+.tour-summary {
+  display: flex; align-items: center; gap: var(--space-s); width: calc(100% - 2 * var(--gutter)); min-height: 44px;
+  margin: var(--space-xs) var(--gutter) 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--bg-soft); color: var(--text); font-size: 13.5px; text-align: left;
+}
+.tour-summary[hidden] { display: none; }
+.tour-summary-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tour-summary-edit { flex: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 720px) { #toursTab.folded .tour-form { display: none; } }
 #tourResults { padding: 0 var(--gutter) var(--space-l); }
 #tourResults .results-head { padding: var(--space-m) 0 var(--space-s); }
 #tourResults .empty b { color: var(--text); }
@@ -457,6 +484,21 @@ label.field-label { display: flex; }
 #tourDetail > .tour-nav + .tour-top h2 { margin-top: 0; }
 #tourDetail .tour-nav { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: var(--space-m) var(--gutter); }
 .tour-top .actions { margin-bottom: var(--space-s); }
+.btn .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Wider screens: words; the icons only on phones */
+@media (min-width: 721px) { .tour-actions .btn .icon { display: none; } }
+details.source summary, .export details summary { cursor: pointer; color: var(--text-soft); font-size: 13px; width: max-content; }
+details.source[open] summary, .export details[open] summary { margin-bottom: 6px; }
+@media (max-width: 720px) {
+  #tourDetail .tour-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: var(--space-m); }
+  #tourDetail .tour-actions > .actions { display: contents; }
+  #tourDetail .tour-actions .btn { height: 44px; }
+  #tourDetail .tour-actions #tourBook { flex: 1 1 auto; min-width: 0; padding: 0 14px; }
+  #tourDetail .tour-actions .btn:has(.btn-label) { width: 44px; padding: 0; flex: none; }
+  #tourDetail .tour-actions .btn-label { display: none; }
+  #tourDetail .tour-actions .actions.quiet .btn { font-size: 18px; border-color: var(--line); background: var(--bg); }
+  #tourDetail .tour-actions .actions.quiet .btn[aria-pressed="true"] { color: #8a6d00; background: #fff4c2; border-color: transparent; }
+}
 /* Less important actions: smaller, borderless pills under the main ones */
 .actions.quiet { gap: 6px; }
 .actions.quiet .btn { height: 32px; padding: 0 12px; font-size: 13px; font-weight: 500; border-color: transparent; background: var(--bg-soft); }
@@ -567,10 +609,17 @@ code { font-size: 12px; background: var(--bg-soft); padding: 0 4px; border-radiu
 .conn:hover .conn-x, .conn-x:focus-visible, .conn.excluded .conn-x { opacity: 1; }
 .conn-x:hover { background: var(--bg-hover); color: var(--text); }
 .conn.excluded .conn-main, .conn.excluded .conn-time, .conn.excluded .cat-bar { opacity: .4; text-decoration: line-through; }
-@media (hover: none) { .conn-x { opacity: 1; } }
+@media (hover: none) {
+  .conn-x { opacity: 1; }
+  /* Touch: excluding a connection is an admin edit, for a mouse; an excluded one can still be included again */
+  .conn:not(.excluded) { grid-template-columns: 4px 1fr auto; }
+  .conn:not(.excluded) .conn-x { display: none; }
+}
 
 /* ---------- Map overlays ---------- */
 .map-tools { display: flex; gap: 8px; margin-left: auto; }
+.layers-btn { display: none; }  /* phones only */
+.map-tools-body { display: contents; }
 .map-seg { background: var(--bg); box-shadow: var(--shadow); }
 .map-chip { box-shadow: var(--shadow); border-color: transparent; height: 36px; color: var(--text); }
 .map-chip[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: #fff; }
@@ -592,7 +641,8 @@ code { font-size: 12px; background: var(--bg-soft); padding: 0 4px; border-radiu
 /* ---------- Mobile: panel becomes a bottom sheet ---------- */
 @media (max-width: 720px) {
   /* --sheet-h: the open sheet ends just below the search bar (10px + 46px + a gap), not under it */
-  :root { --peek: 148px; --sheet-h: calc(100dvh - 64px); }
+  /* --peek: the collapsed sheet shows its tabs and the hut filters (main.js puts the chips in the sheet) */
+  :root { --peek: 176px; --sheet-h: calc(100dvh - 64px); }
   .panel {
     top: auto; left: 0; right: 0; bottom: 0; width: auto;
     height: var(--sheet-h); border-radius: 18px 18px 0 0;
@@ -631,18 +681,39 @@ code { font-size: 12px; background: var(--bg-soft); padding: 0 4px; border-radiu
   .more-menu .lang-item { justify-content: space-between; }
   .lang-item .lang { width: 56px; height: 32px; background: var(--bg-soft); border-radius: 99px; }
   .tabs { margin-top: 0; }
-  /* Top bar: the search on its own row, then one row of chips and map tools that scrolls sideways */
+  /* Top bar: just the search. The chips are in the sheet (main.js), the map tools behind a layers button below it. */
   .topbar { top: 10px; left: 10px; right: 10px; flex-direction: column; align-items: stretch; gap: 8px; }
   .pill { width: auto; height: 46px; }
-  .bar-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -6px -10px; padding: 6px 10px; }
-  .quick { flex-wrap: nowrap; }
-  .bar-row > *, .quick > *, .map-tools > * { flex: none; }  /* nothing shrinks: the row scrolls instead */
-  /* As tall as the screen allows below the chips, so all the filters fit without a hidden scroll */
-  .filters-body { position: fixed; top: 112px; left: 10px; right: 10px; width: auto; max-height: calc(100dvh - 124px); z-index: 4; }
+  .bar-row { display: contents; }
+  /* The chips in the sheet: one row that scrolls sideways, the hut filters staying on top of the list */
+  .panel .quick { flex: none; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px var(--gutter) 8px; }
+  .panel .quick::-webkit-scrollbar { display: none; }
+  .quick > * { flex: none; }  /* nothing shrinks: the row scrolls instead */
+  #hutsTab > #quick { position: sticky; top: 0; z-index: 1; background: var(--bg); }
+  #toursTab > #tourQuick { padding-top: var(--space-s); }
+  #tourQuick:not([hidden]) + #tourResults .results-head { padding-top: var(--space-xs); }
+  .panel .map-chip { box-shadow: none; border-color: var(--line); }
+  .panel .map-chip[aria-pressed="true"] { border-color: var(--text); }
+  /* The filters: a sheet from the bottom (in the top layer), as tall as they need, with the huts found as its button */
+  .filters-body { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 90dvh; padding: 14px var(--gutter) 0;
+    border-radius: 18px 18px 0 0; }
+  .filters-body .filters-head { margin-bottom: var(--space-s); }
+  .filters-body::backdrop { background: rgb(20 30 25 / .35); }
+  .filters-foot { position: sticky; bottom: 0; background: var(--bg); margin: 0 calc(-1 * var(--gutter));
+    padding: var(--space-s) var(--gutter) calc(var(--space-m) + env(safe-area-inset-bottom)); }
+  /* Base map and trails: a layers button under the search, opening them as a row to its left */
+  .map-tools { position: fixed; top: 64px; right: 10px; z-index: 3; margin: 0; flex-direction: row-reverse; align-items: center; }
+  .layers-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 12px;
+    background: var(--bg); box-shadow: var(--shadow); color: var(--text); }
+  .layers-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .map-tools-body { display: none; gap: 8px; }
+  .map-tools.open .map-tools-body { display: flex; }
+  .map-tools-body > * { flex: none; }
   /* With the sheet fully open, only the search stays above it */
-  .topbar:has(~ #panel[data-sheet="full"]) .bar-row { display: none; }
-  .maplibregl-ctrl-top-right { top: 104px; }
-  .legend { top: 108px; bottom: auto; left: 10px; right: auto; flex-direction: column; gap: 3px; padding: 6px 10px; font-size: 11.5px; }
+  .topbar:has(~ #panel[data-sheet="full"]) .map-tools { display: none; }
+  /* The map's own buttons (locate) in the same column, below the layers button */
+  .maplibregl-ctrl-top-right { top: 98px; }
+  .legend { top: 64px; bottom: auto; left: 10px; right: auto; flex-direction: column; gap: 3px; padding: 6px 10px; font-size: 11.5px; }
   .maplibregl-ctrl-bottom-right { bottom: var(--peek); }
 }
 
@@ -694,9 +765,19 @@ code { font-size: 12px; background: var(--bg-soft); padding: 0 4px; border-radiu
 .settings-body .seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
 .seg button .trail-swatch { margin-right: 6px; vertical-align: middle; }
 
-/* Phones and tablets: icon buttons big enough to tap */
+/* Phones and tablets: everything big enough to tap (44 px, as Apple and Google advise) */
 @media (pointer: coarse) {
   .about-btn, .about-close, .hero-btn { width: 44px; height: 44px; }
+  .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+  .check { min-height: 44px; align-items: center; margin: 0; }
+  .check input { width: 20px; height: 20px; margin: 0; }
+  button.link:not(.inline), .sort select { min-height: 44px; }
+  .months button { height: 40px; }
+  .seg button { height: 36px; }
+  .range2 { height: 32px; }
+  .range2 input::-webkit-slider-thumb { width: 26px; height: 26px; }
+  .range2 input::-moz-range-thumb { width: 22px; height: 22px; }
+  .range2-track { left: 13px; right: 13px; }
 }
 
 /* Weather forecast (hut details) and favourite marks */

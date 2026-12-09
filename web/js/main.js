@@ -1,9 +1,9 @@
 // Entry point: wires the modules together, global controls and start-up.
-import { $, isMobile, setSheet } from "./util.js";
+import { $, isMobile, revealPanel, setSheet } from "./util.js";
 import { reloadFromHash, setState, state } from "./state.js";
 import { addTrailLayer, initMap, setBaseStyle, setTrailsVisible, showAll } from "./map.js";
-import { addHutLayers, bindHutEvents, bindHutMap, closeDetail, closeHutOutsideCountries, loadHuts, renderControls, selectHut, setHutClickHook, syncControls,
-  update } from "./huts.js";
+import { addHutLayers, bindHutEvents, bindHutMap, closeDetail, closeHutOutsideCountries, hutBounds, loadHuts, renderControls, selectHut,
+  setHutClickHook, syncControls, update } from "./huts.js";
 import { addEdgeLayers, bindConnectionEvents, redrawConnections } from "./connections.js";
 import { bindEditorEvents } from "./editor.js";
 import { bindAbout } from "./info.js";
@@ -99,13 +99,25 @@ function bindGlobalEvents() {
   $("#q").addEventListener("focus", () => {
     if (isMobile() && state.view === "huts") setSheet("half");  // the hut list below the search, in view
   });
-  // The logo: back to the start (the hut list, nothing open, all of Switzerland); filters and search stay
+  // The logo: back to the start (the hut list, nothing open, all the huts); filters and search stay
   $("#homeBtn").addEventListener("click", () => {
     if (state.tour || state.tid) closeTour();
     if (state.hut) closeDetail();
     setView("huts");
     if (isMobile()) setSheet("peek");
-    showAll();
+    showAll(hutBounds());
+  });
+  bindFilters();
+  // Phones: base map and trails behind the layers button on the map
+  const setLayers = (open) => {
+    $("#mapTools").classList.toggle("open", open);
+    $("#layersBtn").setAttribute("aria-expanded", String(open));
+  };
+  $("#layersBtn").addEventListener("click", () => setLayers(!$("#mapTools").classList.contains("open")));
+  // Phones: adding a hut is in the "more" menu (above the list on wider screens)
+  $("#addHutMenu").addEventListener("click", () => {
+    $("#addHut").click();
+    revealPanel();
   });
   // Phones: the "more" menu (language, feedback, about); it closes once a choice is made
   const setMore = (open) => {
@@ -114,10 +126,10 @@ function bindGlobalEvents() {
   };
   $("#moreBtn").addEventListener("click", () => setMore(!$("#moreMenu").classList.contains("open")));
   $("#moreMenu").addEventListener("click", (e) => { if (e.target.closest("button")) setMore(false); });
-  // The filters popover and the "more" menu close on a click elsewhere
+  // The "more" menu and the layers close on a click elsewhere (the filters popover closes by itself)
   document.addEventListener("click", (e) => {
-    if (!e.target.closest("#filters")) $("#filters").open = false;
     if (!e.target.closest("#moreMenu, #moreBtn")) setMore(false);
+    if (!e.target.closest("#mapTools")) setLayers(false);
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "/" && !e.target.closest("input, textarea")) {
@@ -125,7 +137,8 @@ function bindGlobalEvents() {
       $("#q").focus();
     } else if (e.key === "Escape") {
       if ($("#moreMenu").classList.contains("open")) setMore(false);
-      else if ($("#filters").open) $("#filters").open = false;
+      else if ($("#mapTools").classList.contains("open")) setLayers(false);
+      else if ($("#filtersBody").matches(":popover-open")) $("#filtersBody").hidePopover();
       else if (state.hut) closeDetail();
       else if (state.tour || state.tid) closeTour();
       else if (document.activeElement === $("#q")) $("#q").blur();
@@ -137,6 +150,32 @@ function bindGlobalEvents() {
     update();
     if (state.hut !== previousHut) state.hut ? selectHut(state.hut) : closeDetail();
   });
+}
+
+/** The hut filters: a popover below their chip on wider screens, a sheet from the bottom on phones (style.css), whose
+ * button shows the huts found and closes it. */
+function bindFilters() {
+  const body = $("#filtersBody");
+  body.addEventListener("beforetoggle", (e) => {
+    if (e.newState !== "open") return;
+    const r = $("#filtersBtn").getBoundingClientRect();
+    // In the top layer, so placed by hand below the chip (anchor positioning isn't everywhere yet)
+    Object.assign(body.style, isMobile() ? { top: "", left: "" } : { top: `${r.bottom + 8}px`, left: `${r.left}px` });
+  });
+  body.addEventListener("toggle", (e) => $("#filtersBtn").setAttribute("aria-expanded", String(e.newState === "open")));
+  $("#filtersDone").addEventListener("click", () => body.hidePopover());
+}
+
+/** Phones: the hut filters and the found tours' filters sit in the sheet, above their lists, so the top bar is just
+ * the search. Wider screens: in the top bar, beside the map tools. */
+function placeChips() {
+  if (isMobile()) {
+    $("#hutsTab").prepend($("#quick"));
+    $("#tourResults").before($("#tourQuick"));
+  } else {
+    $(".bar-row").prepend($("#tourQuick"));
+    $(".bar-row").prepend($("#quick"));
+  }
 }
 
 const SHEETS = ["full", "half", "peek"];  // top to bottom
@@ -210,6 +249,8 @@ async function main() {
   bindSettings();
   onSettingsChange(applySettings);
   bindGlobalEvents();
+  placeChips();
+  matchMedia("(max-width: 720px)").addEventListener("change", placeChips);
   initMap(addLayers);
   bindHutMap();
   bindTourMap();
@@ -217,6 +258,7 @@ async function main() {
   setHutClickHook(editorHutClick);
   await loadHuts();
   update();
+  if (!state.hut && !state.tour && !state.tid) showAll(hutBounds(), { duration: 0 });
   syncTourForm();
   setView(state.view);
   if (state.view === "tours" && state.tour) await runTourSearch();

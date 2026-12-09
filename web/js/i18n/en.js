@@ -22,5 +22,6 @@ export default {
 "{count} of {total} tours": {"one": "{count} of {total} tour", "other": "{count} of {total} tours"},
 "{n} rides between huts": {"one": "Ride between huts", "other": "{n} rides between huts"},
 "{n} tiles could not be loaded.": {"one": "{n} tile could not be loaded.", "other": "{n} tiles could not be loaded."},
-"{n} tours were found.": {"one": "{n} tour was found.", "other": "{n} tours were found."}
+"{n} tours were found.": {"one": "{n} tour was found.", "other": "{n} tours were found."},
+"Show {n} huts": {"one": "Show {n} hut", "other": "Show {n} huts"}
 }

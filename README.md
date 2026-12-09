@@ -1,22 +1,28 @@
 # HutHop
 
-A web app to browse Swiss and Liechtenstein mountain huts (SAC plus huts added by hand) and to suggest multi-day summer hut tours from your constraints, with live free-bed checks.
+A web app to browse mountain huts in Switzerland, Liechtenstein, Austria, the Bavarian Alps and Trentino-South Tyrol
+(SAC and hut-reservation.org, plus huts added by hand) and to suggest multi-day summer hut tours from your
+constraints, with live free-bed checks.
 
-**Status (Nov 2026):** the code is public; the running app is private, deployed at huthop.larshauptmann.com behind a login (Oracle VM, Cloudflare Access). Hut map with filters, free-beds calendar and hand
-corrections; walking connections on swisstopo's trail network; multi-day tour suggestions ranked by a fixed "best"
+**Status (Dec 2026):** the code is public; the running app is private, deployed at huthop.larshauptmann.com behind a login (Oracle VM, Cloudflare Access). Hut map with filters, free-beds calendar and hand
+corrections; walking connections on swisstopo's trail network (OpenStreetMap's abroad); multi-day tour suggestions ranked by a fixed "best"
 score (new trail, shape, free beds, opening data, …), sortable in the browser; height profiles; GPX export (whole tour or per day, for Komoot and the swisstopo app); a Share button with link previews; weather forecast, trail closures and
 military shooting notices per day; prices, season dates and booking details read from the hut websites, with a cost
 estimate per tour and a "Cheapest" sort; a tour editor, "Your tours" and favourite huts (kept in the browser);
 shareable links (the open view is in the URL); a "Book this tour" checklist; About dialog; installable as an app, with the tours in "My tours"
-saved for use without a connection. See [`hut-tour-planner.md`](hut-tour-planner.md) for the project brief (requirements,
+saved for use without a connection; a Countries setting (Switzerland by default; Austria, Bavaria and
+Trentino-South Tyrol on request) keeps the map, hut list and tours to the chosen countries. See [`hut-tour-planner.md`](hut-tour-planner.md) for the project brief (requirements,
 design, APIs, plan) and [`spikes/`](spikes/) for the Phase 0 findings.
 
-![Map of all huts with a line for each pair connected by trail within 10 hours, coloured by the hardest trail category](docs/hut-graph.svg)
+![Map of the huts in Switzerland, Austria, Bavaria and Trentino-South Tyrol with a line for each pair connected by trail within 10 hours, coloured by the hardest trail category](docs/hut-graph.svg)
 
 The route graph built by `build_edges`: one line per hut pair connected within 10 h, the longest connection it
-stores. Dotted purple lines use unofficial OpenStreetMap paths, which reach huts away from the signposted
+stores, over the areas the app covers, each labelled with its number of huts (Liechtenstein, with one hut, has no
+label; the SAC huts just across the French and Italian borders lie outside the shaded areas). Dotted purple lines use unofficial OpenStreetMap paths, which reach huts away from the signposted
 trails. Hollow huts have no trail connection, usually because no path within reach leads to them.
-Bus and train stops are left out. Regenerate the figure with `uv run python docs/graph_figure.py`.
+Bus and train stops are left out. Regenerate the figure with `uv run python docs/graph_figure.py` (it reads
+`data/huthop.db` and the border files `data/countries.json` and `data/osm/border_<code>.json`; for a local copy of
+the server's data, see the data workflow in [`docs/deployment.md`](docs/deployment.md)).
 
 ## Setup
 
@@ -30,7 +36,8 @@ uv run pytest                             # tests (use a throwaway database, see
 uv run playwright install chromium        # once: the browser for the mobile tests (tests/test_mobile.py)
 ```
 
-`refresh` runs the individual jobs (`sync_sac`, `load_stops`, `countries`, `load_timetable`, `osm_access`, `build_edges`), downloads a new swissTLM3D edition
+`refresh` runs the individual jobs (`countries`, `sync_sac`, `sync_hrs`, `at_transit`, `transit_feeds`, `load_stops`,
+`osm_trails`, `trail_map`, `load_timetable`, `osm_access`, `build_edges`, `footprints`), downloads a new swissTLM3D edition
 only when swisstopo publishes one, and rebuilds the route graph only when hut/stop positions or trails changed
 (`--rebuild` forces it). Each run is logged to `data/refresh_log.json`. Run it weekly during the season.
 `sync_sac --from-file data/raw/sac/huts.json` re-imports the last saved API response without fetching.
@@ -110,8 +117,10 @@ app/
              info (About dialog), feedback (sent from the app; reading it needs the admin password)
   db/        schema.sql (tables, views, change-counter triggers) and connect() (migrations, WAL)
   ingest/    offline jobs: refresh, sync_sac, sync_hrs (huts abroad from hut-reservation.org), load_stops, load_timetable, osm_access, build_edges, footprints,
-             countries (borders of Switzerland and Liechtenstein), scrape_huts (prices, season dates and booking
-             from the hut websites)
+             countries (borders of Switzerland, Liechtenstein and the regions; which country each hut and stop is in),
+             regions (the areas abroad), osm_trails, trail_map and dem (OpenStreetMap trails abroad, their map
+             overlay and heights), at_transit, transit_feeds and foreign_transit (timetables and stops abroad),
+             scrape_huts (prices, season dates and booking from the hut websites)
   planner/   graph (model, loading, cache), tours (beam search, scoring, rebuilding, diversity),
              planning (search with free-bed rounds, rebuild by id: what the API calls), ranking (sub-scores,
              "best"), geometry (retracing, shape), costs (price estimate), availability (cache, classification, calendar), opening,

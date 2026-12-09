@@ -48,6 +48,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><!-- Lucide "message-square" (ISC licence) --><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span class="more-label">Send feedback</span>
         </button>
+        <button class="about-btn more-item phone-only" id="addHutMenu" aria-label="Add hut" title="Add hut">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="more-label">Add hut</span>
+        </button>
         <button class="about-btn more-item" id="aboutBtn" aria-label="About HutHop" title="About HutHop, how tours are scored, impressum">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
           <span class="more-label">About HutHop</span>
@@ -57,14 +61,21 @@
 
     <div class="bar-row">
       <div class="quick" id="quick" role="group" aria-label="Hut filters">
-        <details class="filters" id="filters">
-          <summary class="chip map-chip">Filters <span class="active-count" id="activeCount" hidden></span></summary>
-          <div class="filters-body">
+        <!-- A popover (top layer): on phones the chips sit in the sheet, whose transform would clip anything fixed -->
+        <div class="filters" id="filters">
+          <button type="button" class="chip map-chip filters-btn" id="filtersBtn" popovertarget="filtersBody">Filters <span class="active-count" id="activeCount" hidden></span></button>
+          <div class="filters-body" id="filtersBody" popover aria-label="Filters">
             <div class="filters-head"><b>Filters</b><button type="button" class="link" id="reset" hidden>Reset</button></div>
+            <!-- Phones: which countries, and the list's month bars, explained here instead of above the list -->
+            <p class="countries-note phone-only" hidden></p>
 
             <div class="field">
               <div class="field-label">Open in</div>
               <div class="months" id="months" role="group" aria-label="Month"></div>
+              <div class="season-legend season-key phone-only">
+                <span>Bars: Jan–Dec</span>
+                <span><i class="key catered"></i>Catered</span><span><i class="key self_service"></i>Self-service</span><span><i class="key"></i>Closed</span>
+              </div>
             </div>
 
             <div class="field">
@@ -95,8 +106,9 @@
                 </div>
               </div>
             </div>
+            <div class="filters-foot phone-only"><button type="button" class="btn primary wide" id="filtersDone"></button></div>
           </div>
-        </details>
+        </div>
         <button class="chip map-chip" data-toggle="hb">Half board</button>
         <button class="chip map-chip" data-toggle="kitchen">Guest kitchen</button>
         <button class="chip map-chip" data-toggle="bookable">Book online</button>
@@ -109,11 +121,17 @@
         <button class="chip map-chip" data-rfilter="self" title="Every night in a self-service hut">Self-service</button>
       </div>
 
-      <div class="map-tools">
-        <div class="seg map-seg" id="base" role="group" aria-label="Base map">
-          <button data-v="light">Light</button><button data-v="topo">Topo</button>
+      <!-- Phones: behind one layers button on the map; wider screens: in the top bar -->
+      <div class="map-tools" id="mapTools">
+        <button class="layers-btn" id="layersBtn" aria-label="Map layers" title="Map layers" aria-expanded="false" aria-controls="mapToolsBody">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><!-- Lucide "layers" (ISC licence) --><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+        </button>
+        <div class="map-tools-body" id="mapToolsBody">
+          <div class="seg map-seg" id="base" role="group" aria-label="Base map">
+            <button data-v="light">Light</button><button data-v="topo">Topo</button>
+          </div>
+          <button class="chip map-chip" id="trails" aria-pressed="false">Hiking trails</button>
         </div>
-        <button class="chip map-chip" id="trails" aria-pressed="false">Hiking trails</button>
       </div>
     </div>
   </header>
@@ -132,7 +150,7 @@
       <div class="tab" id="hutsTab">
       <div class="results-head">
         <span><strong id="count">–</strong> <span id="countLabel">huts</span></span>
-        <button class="link add-hut" id="addHut" type="button">+ Add hut</button>
+        <button class="link add-hut desktop-only" id="addHut" type="button">+ Add hut</button>
         <label class="sort">Sort
           <select id="sort">
             <option value="name">Name</option>
@@ -142,8 +160,8 @@
           </select>
         </label>
       </div>
-      <p class="countries-note" id="countriesNote" hidden></p>
-      <div class="season-legend season-key">
+      <p class="countries-note desktop-only" id="countriesNote" hidden></p>
+      <div class="season-legend season-key desktop-only">
         <span>Bars: Jan–Dec</span>
         <span><i class="key catered"></i>Catered</span><span><i class="key self_service"></i>Self-service</span><span><i class="key"></i>Closed</span>
       </div>
@@ -151,6 +169,10 @@
       </div>
 
       <div class="tab scroll" id="toursTab" hidden>
+        <!-- Phones, once tours are found: the search in one line; a tap opens the form again -->
+        <button type="button" class="tour-summary phone-only" id="tourSummary" hidden>
+          <span class="tour-summary-text" id="tourSummaryText"></span><span class="tour-summary-edit">Change</span>
+        </button>
         <form class="tour-form" id="tourForm" autocomplete="off">
           <!-- The trip in a few short lines: a word, then its control -->
           <div class="sentence">

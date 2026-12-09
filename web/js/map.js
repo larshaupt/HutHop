@@ -5,7 +5,8 @@ import { settings } from "./settings.js";
 import { t } from "./i18n.js";
 
 const CH_BOUNDS = [[5.9, 45.8], [10.5, 47.85]];
-const MAX_BOUNDS = [[4.5, 45.2], [17.8, 49.4]];  // Switzerland and all of Austria
+// Switzerland and all of Austria; south to the Po, so a tall phone screen can frame the Alps above its sheet
+const MAX_BOUNDS = [[4.5, 42], [17.8, 49.4]];
 const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
 const ATTRIBUTION = `${link("https://www.swisstopo.admin.ch", "© swisstopo")} · ${link("https://www.bkg.bund.de", "© BKG")} (2026) ` +
   `${link("https://www.govdata.de/dl-de/by-2-0", "dl-de/by-2-0")}, ` +
@@ -180,7 +181,7 @@ export function initMap(onStyleLoad) {
     container: "map",
     style: STYLES[state.base],
     bounds: CH_BOUNDS,
-    fitBoundsOptions: { padding: mapPadding() },
+    fitBoundsOptions: { padding: mapPadding({ sheet: "peek" }) },
     maxBounds: MAX_BOUNDS,
     attributionControl: false,
     dragRotate: false,
@@ -195,7 +196,8 @@ export function initMap(onStyleLoad) {
     attrib?.classList.remove("maplibregl-compact-show");
     attrib?.removeAttribute("open");
   });
-  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+  // Touch screens zoom with two fingers: no +/− buttons taking room on the map
+  if (!matchMedia("(pointer: coarse)").matches) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: false } }), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
   map.on("style.load", () => {
@@ -223,9 +225,10 @@ function bindOsmPaths() {
   });
 }
 
-/** All of Switzerland, as at the start. */
-export function showAll() {
-  map.fitBounds(CH_BOUNDS, { padding: mapPadding(), duration: 700 });
+/** The start view: the given bounds (the huts, see hutBounds), else all of Switzerland. On phones the sheet is
+ * collapsed then, so only its peek is kept clear. */
+export function showAll(bounds, { duration = 700 } = {}) {
+  map.fitBounds(bounds || CH_BOUNDS, { padding: mapPadding({ sheet: "peek" }), duration });
 }
 
 export function setBaseStyle(name) {
@@ -257,10 +260,14 @@ export function setTrailsVisible(visible) {
   if (map.getLayer("osm-paths")) map.setLayoutProperty("osm-paths", "visibility", osmVisible(visible) ? "visible" : "none");
 }
 
-/** Space the panel covers, so fitted content stays visible. */
-export function mapPadding() {
-  const top = $("#topbar").offsetHeight + 24;  // the search and filter bar over the map
-  if (isMobile()) return { top, bottom: window.innerHeight * 0.55, left: 20, right: 20 };
+/** Space the panel covers, so fitted content stays visible. On phones the sheet is taken as half open (where it goes
+ * when something opens), or as `sheet` says. */
+export function mapPadding({ sheet = "half" } = {}) {
+  const top = $("#topbar").offsetHeight + 24;  // the search (and on wider screens the filters) over the map
+  if (isMobile()) {
+    const peek = parseFloat(getComputedStyle($("#panel")).getPropertyValue("--peek")) || 148;
+    return { top, bottom: sheet === "peek" ? peek + 16 : window.innerHeight * 0.55, left: 20, right: 20 };
+  }
   return { top, bottom: 40, left: $("#panel").offsetWidth + 40, right: 40 };
 }
 
