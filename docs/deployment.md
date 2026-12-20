@@ -35,7 +35,7 @@ Serving HutHop takes little: a few hundred MB of RAM and a fraction of a CPU. On
 | Writes while running | Availability cache; hut corrections, added huts and edge exclusions (admin password) | The server's database is not read-only, and it is the master copy |
 | Settings | `huthop.toml` ("best" weights, impressum), baked into the image | Changing it means a commit and deploy |
 | Memory | Route graph cached per trail limit, plus a bounded cache of route-line overlaps (~40 MB at most) | A few hundred MB in total |
-| Browser dependencies | Map tiles: OpenFreeMap and Mapzen terrain tiles (light map), swisstopo (Swiss topo map, trails), Waymarked Trails | The browser needs internet access; the server doesn't serve them |
+| Browser dependencies | Map tiles: TopPlusOpen (light map), swisstopo (Swiss topo map, trails), Waymarked Trails; the labels' font is served by the app | The browser needs internet access; the server doesn't serve them |
 | Server calls out to | SAC API (weekly sync), swisstopo, BAV and opentransportdata.swiss (weekly refresh), hut-reservation.org (free beds, on demand) | Outgoing internet only |
 
 ## Constraints
