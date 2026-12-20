@@ -54,10 +54,10 @@ async function openAbout() {
         <li>${t("Unofficial paths to huts away from the signposted trails:")} © <a href="https://www.openstreetmap.org/copyright"
           target="_blank" rel="noopener">OpenStreetMap</a> ${t("contributors (ODbL); their heights: Copernicus DEM via")}
           <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>.</li>
-        <li>${t("Light map:")} <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>,
-          © <a href="https://www.openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a>, ${t("data")} ©
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>; ${t("relief:")}
-          <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">${t("Mapzen terrain tiles")}</a>.</li>
+        <li>${t("Light map:")} TopPlusOpen, © <a href="https://www.bkg.bund.de" target="_blank" rel="noopener">BKG</a> (2026)
+          <a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noopener">dl-de/by-2-0</a>,
+          <a href="https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_topplusopen.html" target="_blank"
+          rel="noopener">${t("Data sources")}</a>. ${t("Label font: Noto Sans (SIL Open Font License).")}</li>
         <li>${t("Trails in Austria, Bavaria and Trentino-South Tyrol:")} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
           ${t("contributors (ODbL); on the map the signposted routes of")} <a href="https://waymarkedtrails.org" target="_blank"
           rel="noopener">Waymarked Trails</a> (CC BY-SA). ${t("Heights of trails and paths outside swisstopo's data: Copernicus DEM, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA.")}</li>

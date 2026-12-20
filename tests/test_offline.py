@@ -8,17 +8,17 @@ from app.db import ROOT
 def test_shell_lists_every_frontend_file():
     web = ROOT / "web"
     sw = (web / "sw.js").read_text()
-    listed = set(re.search(r"const FILES = \[(.*?)\];", sw, re.S).group(1).replace('"', "").replace(",", " ").split())
+    listed = set(re.findall(r'"([^"]+)"', re.search(r"const FILES = \[(.*?)\];", sw, re.S).group(1)))
     files = {f"/{p.relative_to(web)}" for p in web.rglob("*") if p.suffix in (".js", ".css", ".png") and p.name != "sw.js"}
     assert files <= listed, f"missing in sw.js: {files - listed}"
     assert all(path == "/" or (web / path[1:]).is_file() for path in listed), "sw.js lists a file that doesn't exist"
 
 
 def test_offline_copy_covers_every_base_map_host():
-    """A saved tour's map tiles and the labels' fonts (js/map.js) must be answered from the cache by sw.js. Not saved:
-    the trail overlay, the light map's vector tiles and its relief."""
+    """A saved tour's map tiles (js/map.js) must be answered from the cache by sw.js. Not saved: the trail overlay and
+    the light map."""
     web = ROOT / "web"
     hosts = set(re.findall(r'["`](https://[^/"`]+/)[^"`]*\{z\}', (web / "js" / "map.js").read_text()))
-    hosts -= {"https://tile.waymarkedtrails.org/", "https://s3.amazonaws.com/"}
+    hosts -= {"https://tile.waymarkedtrails.org/", "https://sgx.geodatenzentrum.de/"}
     cached = re.search(r"const MAP_HOSTS = \[(.*?)\];", (web / "sw.js").read_text(), re.S).group(1)
     assert hosts and all(host in cached for host in hosts), f"missing in sw.js MAP_HOSTS: {hosts}"

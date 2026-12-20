@@ -8,21 +8,30 @@ const CH_BOUNDS = [[5.9, 45.8], [10.5, 47.85]];
 // Switzerland and all of Austria; south to the Po, so a tall phone screen can frame the Alps above its sheet
 const MAX_BOUNDS = [[4.5, 42], [17.8, 49.4]];
 const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
-// The light map's sources bring their own (OpenFreeMap, relief)
-const ATTRIBUTION = `${link("https://www.swisstopo.admin.ch", "© swisstopo")} · ` +
+const ATTRIBUTION = `${link("https://www.swisstopo.admin.ch", "© swisstopo")} · ${link("https://www.bkg.bund.de", "© BKG")} (2026) ` +
+  `${link("https://www.govdata.de/dl-de/by-2-0", "dl-de/by-2-0")}, ` +
+  `${link("https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_topplusopen.html", t("Data sources"))} · ` +
   `${link("https://waymarkedtrails.org", "© Waymarked Trails")} (CC BY-SA) · ` +
   `${t("Hut data")} ${link("https://www.sac-cas.ch", "© SAC-CAS")}, ${link("https://www.hut-reservation.org", "hut-reservation.org")} · ` +
   link("https://www.openstreetmap.org/copyright", "© OpenStreetMap");
 
-// Two base maps, each one map for the whole area, so no labels are cut at a border: the light one is OpenFreeMap
-// (OpenStreetMap, the same in every country) with relief shading from Mapzen's terrain tiles; "Swiss topo" is
-// swisstopo's national map, white a few kilometres past the border.
+// Two base maps, each one map for the whole area, so no labels are cut at a border. The light one is BKG's
+// TopPlusOpen, the same in every country: small images with the names in them (~7 kB a tile), so it shows quickly on
+// a slow connection. "Swiss topo" is swisstopo's national map, white a few kilometres past the border.
 const swisstopo = (layer, ext) => ({ url: `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${ext}` });
 /** The topographic map's tiles (also saved with tours for offline use, js/offline.js). */
 export const TOPO_TILES = swisstopo("ch.swisstopo.pixelkarte-farbe", "jpeg").url;
-const GLYPHS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";  // Noto Sans, for our labels on both maps
+// Our labels' font (Noto Sans, web/fonts/: Latin and Latin Extended), served with the app and kept offline by sw.js:
+// a font that fails to load leaves the labels out for good.
+const GLYPHS = `${location.origin}/fonts/{fontstack}/{range}.pbf`;
 const STYLES = {
-  light: "https://tiles.openfreemap.org/styles/liberty",
+  light: {
+    version: 8,
+    glyphs: GLYPHS,
+    sources: { light: { type: "raster", tileSize: 256, maxzoom: 18,
+      tiles: ["https://sgx.geodatenzentrum.de/wmts_topplus_open/tile/1.0.0/web_light/default/WEBMERCATOR/{z}/{y}/{x}.png"] } },
+    layers: [{ id: "light", type: "raster", source: "light" }],
+  },
   topo: {
     version: 8,
     glyphs: GLYPHS,
@@ -31,9 +40,6 @@ const STYLES = {
     layers: [{ id: "topo", type: "raster", source: "topo" }],
   },
 };
-const RELIEF = { type: "raster-dem", encoding: "terrarium", tileSize: 256, maxzoom: 13,
-  attribution: link("https://github.com/tilezen/joerd/blob/master/docs/attribution.md", t("Relief: Mapzen terrain tiles")),
-  tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"] };
 
 // The trail overlay comes in two parts, cut at the border of Switzerland and Liechtenstein (/api/border):
 // swissTLM3D's trails inside, which end at the border; past it our own trails (ownTrails) where we have them, else
@@ -179,18 +185,9 @@ export function initMap(onStyleLoad) {
   map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: false } }), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
   map.on("style.load", () => {
-    if (!map.getSource("topo")) addRelief();
     onStyleLoad();
   });
   bindOsmPaths();
-}
-
-/** The light map: relief shading under its roads, borders and labels. */
-function addRelief() {
-  map.addSource("relief", RELIEF);
-  const above = map.getStyle().layers.find((l) => l.type === "line" || l.type === "symbol");
-  map.addLayer({ id: "relief", type: "hillshade", source: "relief",
-    paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#5a6b70" } }, above?.id);
 }
 
 /** Hover on an unofficial path: what it is and its grade (handlers survive style reloads). */

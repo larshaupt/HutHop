@@ -128,7 +128,7 @@ app/
              hiking_time, polyline
   clients/   external APIs (SAC, hut-reservation.org, weather via Open-Meteo, geo.admin closures and
              shooting notices, hut websites, Gemini); USER_AGENT for all outgoing requests
-web/         static frontend (MapLibre, vendored in web/vendor/; base maps OpenFreeMap with Mapzen relief, and swisstopo; no build step), ES modules in web/js/:
+web/         static frontend (MapLibre, vendored in web/vendor/; base maps TopPlusOpen and swisstopo, Noto Sans in web/fonts/; no build step), ES modules in web/js/:
              main (wiring), state (URL hash), map, huts (list, detail), beds (free-beds calendar), weather,
              connections, tours (form, results, sorting, opening a tour), tour-detail (timeline, profiles),
              tour-editor (editing a tour), booking (book-this-tour checklist), your-tours and favourites (kept in the browser), settings (general
