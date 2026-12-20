@@ -184,7 +184,7 @@ export function addEdgeLayers() {
   });
   map.addLayer({
     id: "edge-stop-labels", type: "symbol", source: "edge-stops", minzoom: 10,
-    layout: { "text-field": ["get", "name"], "text-font": ["Frutiger Neue Condensed Regular"], "text-size": 11,
+    layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11,
       "text-variable-anchor": ["top", "bottom", "right", "left"], "text-radial-offset": 0.6, "text-optional": true },
     paint: { "text-color": "#3b4540", "text-halo-color": "#fff", "text-halo-width": 1.4 },
   });

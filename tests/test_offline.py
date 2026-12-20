@@ -15,10 +15,10 @@ def test_shell_lists_every_frontend_file():
 
 
 def test_offline_copy_covers_every_base_map_host():
-    """A saved tour's map tiles come from several hosts (js/map.js: swisstopo, basemap.at and OpenTopoMap past the
-    border); sw.js must answer all of them from the cache. The trail overlay isn't saved."""
+    """A saved tour's map tiles and the labels' fonts (js/map.js) must be answered from the cache by sw.js. Not saved:
+    the trail overlay, the light map's vector tiles and its relief."""
     web = ROOT / "web"
     hosts = set(re.findall(r'["`](https://[^/"`]+/)[^"`]*\{z\}', (web / "js" / "map.js").read_text()))
-    hosts.discard("https://tile.waymarkedtrails.org/")
+    hosts -= {"https://tile.waymarkedtrails.org/", "https://s3.amazonaws.com/"}
     cached = re.search(r"const MAP_HOSTS = \[(.*?)\];", (web / "sw.js").read_text(), re.S).group(1)
     assert hosts and all(host in cached for host in hosts), f"missing in sw.js MAP_HOSTS: {hosts}"

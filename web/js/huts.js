@@ -284,7 +284,7 @@ export function addHutLayers() {
   map.addLayer({
     id: "hut-labels", type: "symbol", source: "huts", minzoom: 10,
     layout: {
-      "text-field": ["get", "name"], "text-font": ["Frutiger Neue Condensed Bold"],
+      "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"],
       "text-size": ["interpolate", ["linear"], ["zoom"], 10, 11, 14, 13],
       // Try several positions around the dot before hiding a name; larger huts win when space is tight.
       "text-variable-anchor": ["top", "bottom", "right", "left"], "text-radial-offset": 0.75, "text-justify": "auto",
