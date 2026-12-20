@@ -8,47 +8,43 @@ const CH_BOUNDS = [[5.9, 45.8], [10.5, 47.85]];
 // Switzerland and all of Austria; south to the Po, so a tall phone screen can frame the Alps above its sheet
 const MAX_BOUNDS = [[4.5, 42], [17.8, 49.4]];
 const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
-const ATTRIBUTION = `${link("https://www.swisstopo.admin.ch", "© swisstopo")} · ${link("https://www.bkg.bund.de", "© BKG")} (2026) ` +
-  `${link("https://www.govdata.de/dl-de/by-2-0", "dl-de/by-2-0")}, ` +
-  `${link("https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_topplusopen.html", t("Data sources"))} · ` +
+// The light map's sources bring their own (OpenFreeMap, relief)
+const ATTRIBUTION = `${link("https://www.swisstopo.admin.ch", "© swisstopo")} · ` +
   `${link("https://waymarkedtrails.org", "© Waymarked Trails")} (CC BY-SA) · ` +
   `${t("Hut data")} ${link("https://www.sac-cas.ch", "© SAC-CAS")}, ${link("https://www.hut-reservation.org", "hut-reservation.org")} · ` +
   link("https://www.openstreetmap.org/copyright", "© OpenStreetMap");
 
-// Each map comes in two parts, cut at the border of Switzerland and Liechtenstein (/api/border): swisstopo's inside,
-// and outside BKG's TopPlusOpen, one calm map for all neighbouring countries (detailed in Germany and next to it). swisstopo's maps
-// reach a few kilometres past the border, less the further you zoom in, and are white beyond: a cut there would jump
-// with the zoom level. The parts are put together in the browser (mapTile), also for the tiles saved offline.
+// Two base maps, each one map for the whole area, so no labels are cut at a border: the light one is OpenFreeMap
+// (OpenStreetMap, the same in every country) with relief shading from Mapzen's terrain tiles; "Swiss topo" is
+// swisstopo's national map, white a few kilometres past the border.
 const swisstopo = (layer, ext) => ({ url: `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${ext}` });
-const topPlus = (layer) => ({ url: `https://sgx.geodatenzentrum.de/wmts_topplus_open/tile/1.0.0/${layer}/default/WEBMERCATOR/{z}/{y}/{x}.png` });
-const MAPS = {
-  topo: { inside: swisstopo("ch.swisstopo.pixelkarte-farbe", "jpeg"), outside: [topPlus("web")] },
-  // over swisstopo's light vector map, which shows little outside Switzerland: transparent inside the border
-  light: { outside: [topPlus("web_light")] },
-  // swissTLM3D's trails end at the border. Past it, our own trails (ownTrails) where we have them, else Waymarked
-  // Trails, which only shows the ways in a hiking route in OpenStreetMap.
-  trails: { inside: swisstopo("ch.swisstopo.swisstlm3d-wanderwege", "png"),
-    outside: [{ url: "https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png", maxzoom: 18 }] },
-};
-// swisstopo's colours and line width for the trail categories
-const TRAIL_COLORS = { 1: "#fdc200", 2: "#ff0000", 3: "#0000ff" };
-const TRAIL_WIDTH = 2.5;
 /** The topographic map's tiles (also saved with tours for offline use, js/offline.js). */
-export const TOPO_TILES = "huthop://topo/{z}/{x}/{y}";
+export const TOPO_TILES = swisstopo("ch.swisstopo.pixelkarte-farbe", "jpeg").url;
+const GLYPHS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";  // Noto Sans, for our labels on both maps
 const STYLES = {
-  light: "https://vectortiles.geo.admin.ch/styles/ch.swisstopo.lightbasemap.vt/style.json",
+  light: "https://tiles.openfreemap.org/styles/liberty",
   topo: {
     version: 8,
-    glyphs: "https://vectortiles.geo.admin.ch/fonts/{fontstack}/{range}.pbf",
-    sources: {
-      topo: {
-        type: "raster", tileSize: 256, maxzoom: 18,
-        tiles: [TOPO_TILES],
-      },
-    },
+    glyphs: GLYPHS,
+    // bounds: where swisstopo has tiles at zoom 13 (a little more further out; none beyond)
+    sources: { topo: { type: "raster", tileSize: 256, maxzoom: 18, tiles: [TOPO_TILES], bounds: [3.87, 44.31, 13.66, 48.72] } },
     layers: [{ id: "topo", type: "raster", source: "topo" }],
   },
 };
+const RELIEF = { type: "raster-dem", encoding: "terrarium", tileSize: 256, maxzoom: 13,
+  attribution: link("https://github.com/tilezen/joerd/blob/master/docs/attribution.md", t("Relief: Mapzen terrain tiles")),
+  tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"] };
+
+// The trail overlay comes in two parts, cut at the border of Switzerland and Liechtenstein (/api/border):
+// swissTLM3D's trails inside, which end at the border; past it our own trails (ownTrails) where we have them, else
+// Waymarked Trails, which only shows the ways in a hiking route in OpenStreetMap. swisstopo's tiles reach a few
+// kilometres past the border, less the further you zoom in: a cut there would jump with the zoom level. The parts are
+// put together in the browser (trailTile). Only lines: no labels to cut.
+const TRAILS = { inside: swisstopo("ch.swisstopo.swisstlm3d-wanderwege", "png"),
+  outside: { url: "https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png", maxzoom: 18 } };
+// swisstopo's colours and line width for the trail categories
+const TRAIL_COLORS = { 1: "#fdc200", 2: "#ff0000", 3: "#0000ff" };
+const TRAIL_WIDTH = 2.5;
 
 // The border's rings in Web Mercator (0–1 across the world), or null without border data (then swisstopo everywhere)
 const mercator = ([lon, lat]) => [(lon + 180) / 360, (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2];
@@ -73,14 +69,14 @@ function tileSide(rings, z, x, y) {
   return crossings % 2 ? "inside" : "outside";
 }
 
-/** Switzerland and Liechtenstein drawn on a tile (opaque inside the border), and its alpha per pixel. */
+/** Switzerland and Liechtenstein drawn on a tile (opaque inside the border). */
 function borderMask(rings, z, x, y) {
-  const canvas = new OffscreenCanvas(256, 256), ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const canvas = new OffscreenCanvas(256, 256), ctx = canvas.getContext("2d");
   const n = 2 ** z * 256;
   ctx.beginPath();
   for (const ring of rings) ring.forEach(([mx, my], i) => ctx[i ? "lineTo" : "moveTo"](mx * n - x * 256, my * n - y * 256));
   ctx.fill("evenodd");  // the holes are the enclaves (Büsingen, Campione)
-  return { canvas, data: ctx.getImageData(0, 0, 256, 256).data };
+  return canvas;
 }
 
 const tileUrl = (source, z, x, y) => source.url.replace("{z}", z).replace("{x}", x).replace("{y}", y);
@@ -90,9 +86,8 @@ async function tileImage(source, z, x, y, get) {
   const zoom = Math.min(z, source.maxzoom ?? z), over = 2 ** (z - zoom);
   const res = await get(tileUrl(source, zoom, Math.floor(x / over), Math.floor(y / over)));
   if (!res.ok || !(res.headers.get("content-type") || "").startsWith("image/")) return null;
-  const bytes = await res.arrayBuffer();
-  const image = await createImageBitmap(new Blob([bytes]));
-  return { bytes, image, sx: (x % over) * 256 / over, sy: (y % over) * 256 / over, size: 256 / over };
+  const image = await createImageBitmap(await res.blob());
+  return { image, sx: (x % over) * 256 / over, sy: (y % over) * 256 / over, size: 256 / over };
 }
 
 /** Our trails on a tile (/api/trail-tiles, the network the planner walks abroad): their lines, and where they
@@ -107,39 +102,24 @@ const tracePath = (ctx, points) => {
   for (let i = 0; i < points.length; i += 2) ctx[i ? "lineTo" : "moveTo"](points[i] * 256 / EXTENT, points[i + 1] * 256 / EXTENT);
 };
 
-/** One tile of a map (MAPS) as image data: swisstopo's inside the border, the other sources' outside. `get` fetches
- * a URL (offline.js stores what it fetches). */
-export async function mapTile(name, z, x, y, get = fetch) {
-  const { inside } = MAPS[name];
+/** One tile of the trail overlay as image data: swissTLM3D's trails inside the border, ours or Waymarked Trails'
+ * outside. */
+async function trailTile(z, x, y, get) {
   const rings = await borderRings();
   const side = rings ? tileSide(rings, z, x, y) : "inside";
   if (side === "inside") {
-    if (!inside) return new ArrayBuffer(0);  // transparent
-    const res = await get(tileUrl(inside, z, x, y));
+    const res = await get(tileUrl(TRAILS.inside, z, x, y));
     if (!res.ok) throw new Error(`${res.status} ${res.url}`);
     return res.arrayBuffer();
   }
-  const own = name === "trails" && await ownTrails(z, x, y, get);
-  const outside = own?.area === "all" ? [] : MAPS[name].outside;
-  const mask = side === "both" && borderMask(rings, z, x, y);
-  const canvas = new OffscreenCanvas(256, 256), ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.globalCompositeOperation = "destination-over";  // each next source only shows where the ones before are empty
-  for (const [i, source] of outside.entries()) {
-    const tile = await tileImage(source, z, x, y, get).catch(() => null);
-    if (!tile) continue;
-    ctx.filter = source.filter || "none";
-    ctx.drawImage(tile.image, tile.sx, tile.sy, tile.size, tile.size, 0, 0, 256, 256);
-    let gap = false;  // a pixel outside the border not covered yet (the trail overlay is transparent where it has none)
-    const data = name !== "trails" && ctx.getImageData(0, 0, 256, 256).data;
-    for (let p = 3; p < data.length && !gap; p += 4) gap = data[p] < 255 && !(mask && mask.data[p] === 255);
-    if (gap) continue;
-    // as it comes when this one source fills the whole tile
-    if (!mask && !own?.area && !i && tile.size === 256 && !source.filter) return tile.bytes;
-    break;
+  const own = await ownTrails(z, x, y, get);
+  const canvas = new OffscreenCanvas(256, 256), ctx = canvas.getContext("2d");
+  if (own.area !== "all") {
+    const tile = await tileImage(TRAILS.outside, z, x, y, get).catch(() => null);
+    if (tile) ctx.drawImage(tile.image, tile.sx, tile.sy, tile.size, tile.size, 0, 0, 256, 256);
   }
-  ctx.filter = "none";
-  if (own?.area) {
-    ctx.globalCompositeOperation = "destination-out";  // the other sources' trails, where ours replace them
+  if (own.area) {
+    ctx.globalCompositeOperation = "destination-out";  // Waymarked Trails' lines, where ours replace them
     if (own.area !== "all") {
       ctx.beginPath();
       for (const ring of own.area) tracePath(ctx, ring);
@@ -154,22 +134,20 @@ export async function mapTile(name, z, x, y, get = fetch) {
       ctx.stroke();
     }
   }
-  if (mask) {
+  if (side === "both") {  // swissTLM3D's trails inside the border
     ctx.globalCompositeOperation = "destination-out";
-    ctx.drawImage(mask.canvas, 0, 0);
-    if (inside) {
-      const tile = await tileImage(inside, z, x, y, get);
-      ctx.globalCompositeOperation = "destination-over";
-      if (tile) ctx.drawImage(tile.image, 0, 0);
-    }
+    ctx.drawImage(borderMask(rings, z, x, y), 0, 0);
+    const tile = await tileImage(TRAILS.inside, z, x, y, get).catch(() => null);
+    ctx.globalCompositeOperation = "destination-over";
+    if (tile) ctx.drawImage(tile.image, 0, 0);
   }
   return (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer();
 }
 
-// huthop://{map}/{z}/{x}/{y}: a tile of one of MAPS
+// huthop://trails/{z}/{x}/{y}: a tile of the trail overlay
 maplibregl.addProtocol("huthop", async (params, abort) => {
-  const [name, z, x, y] = params.url.slice("huthop://".length).split("/");
-  return { data: await mapTile(name, +z, +x, +y, (url) => fetch(url, { signal: abort.signal })) };
+  const [, z, x, y] = params.url.slice("huthop://".length).split("/");
+  return { data: await trailTile(+z, +x, +y, (url) => fetch(url, { signal: abort.signal })) };
 });
 
 /** The map instance (set by initMap). */
@@ -201,13 +179,18 @@ export function initMap(onStyleLoad) {
   map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: false } }), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
   map.on("style.load", () => {
-    if (!map.getSource("topo")) {  // the light map: other maps over it outside Switzerland
-      map.addSource("abroad", { type: "raster", tiles: ["huthop://light/{z}/{x}/{y}"], tileSize: 256, maxzoom: 18 });
-      map.addLayer({ id: "abroad", type: "raster", source: "abroad" });
-    }
+    if (!map.getSource("topo")) addRelief();
     onStyleLoad();
   });
   bindOsmPaths();
+}
+
+/** The light map: relief shading under its roads, borders and labels. */
+function addRelief() {
+  map.addSource("relief", RELIEF);
+  const above = map.getStyle().layers.find((l) => l.type === "line" || l.type === "symbol");
+  map.addLayer({ id: "relief", type: "hillshade", source: "relief",
+    paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#5a6b70" } }, above?.id);
 }
 
 /** Hover on an unofficial path: what it is and its grade (handlers survive style reloads). */

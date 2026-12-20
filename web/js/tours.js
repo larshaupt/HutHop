@@ -708,13 +708,13 @@ export function addTourLayers() {
   });
   map.addLayer({
     id: "tour-labels", type: "symbol", source: "tour-points",
-    layout: { "text-field": ["get", "label"], "text-font": ["Frutiger Neue Condensed Bold"], "text-size": 12,
+    layout: { "text-field": ["get", "label"], "text-font": ["Noto Sans Bold"], "text-size": 12,
       "text-allow-overlap": true, "text-ignore-placement": true },
     paint: { "text-color": "#ffffff" },
   });
   map.addLayer({
     id: "tour-names", type: "symbol", source: "tour-points", minzoom: 9,
-    layout: { "text-field": ["get", "name"], "text-font": ["Frutiger Neue Condensed Bold"], "text-size": 12,
+    layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 12,
       "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 1.2, "text-optional": true },
     paint: { "text-color": "#1d2521", "text-halo-color": "#ffffff", "text-halo-width": 1.8 },
   });

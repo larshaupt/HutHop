@@ -263,7 +263,7 @@ export function addEditorLayers() {
   });
   map.addLayer({
     id: "edit-cands-labels", type: "symbol", source: "edit-cands",
-    layout: { "text-field": ["get", "label"], "text-font": ["Frutiger Neue Condensed Bold"], "text-size": 12,
+    layout: { "text-field": ["get", "label"], "text-font": ["Noto Sans Bold"], "text-size": 12,
       "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 1.1, "text-optional": true },
     paint: { "text-color": "#c8102e", "text-halo-color": "#ffffff", "text-halo-width": 1.8 },
   });
