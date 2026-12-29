@@ -106,6 +106,19 @@ export function distanceM([lon1, lat1], [lon2, lat2]) {
   return 12742000 * Math.asin(Math.sqrt(h));
 }
 
+// Travel time from home, estimated from the air distance: the same formula as app/planner/travel.py (see there)
+const TRAVEL_BASE_MIN = 10, TRAVEL_MIN_PER_KM = 1.3;
+
+/** Estimated public-transport minutes from `home` ({ lat, lon }) to a place with lat and lon. */
+export const travelMin = (home, place) =>
+  TRAVEL_BASE_MIN + TRAVEL_MIN_PER_KM * distanceM([home.lon, home.lat], [place.lon, place.lat]) / 1000;
+
+/** 37 → "~35 min", 130 → "~2 h", 160 → "~2:30 h": rounded, so it reads as the estimate it is. */
+export function formatTravel(min) {
+  if (min < 55) return `~${Math.max(15, Math.round(min / 5) * 5)} min`;
+  return `~${formatDuration(Math.round(min / 30) * 30)}`;
+}
+
 /** The most relevant transport mode of a stop, for labels. */
 export function mainMode(mode) {
   const modes = (mode || "").split(",");

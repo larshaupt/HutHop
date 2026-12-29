@@ -8,7 +8,8 @@ booking calendar where known) in the requested way. With `transit`, a day betwee
 stop, one ride and a walk to the next hut (ride_options). The beam keeps the partial tours with the lowest cost,
 which is what each day loses of the "best" score (ranking.py, same weights), and a few trail-limit variants per hut
 sequence; complete tours are ranked by "best" and diversified into a pool that the browser sorts. Other stops for a
-tour: access_options / exit_options.
+tour: access_options / exit_options. With a home and a travel limit, the start and end stops lie within the limit's
+estimated travel time from home (travel.py).
 """
 
 import math
@@ -16,7 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from app.planner import opening, ranking, transit
+from app.planner import opening, ranking, transit, travel
 from app.planner.availability import NightAvailability
 from app.planner.graph import Graph, Hut, Leg, RideLeg, Stop, ride_leg
 
@@ -59,6 +60,8 @@ class TourRequest:
     transit: bool = False  # a day between huts may include one public transport ride (ride_options)
     weights: dict[str, float] = field(default_factory=lambda: dict(ranking.DEFAULT_WEIGHTS))
     countries: frozenset[str] | None = None  # huts and start / end stops only there (COUNTRY_CHOICES); None: all
+    home: tuple[float, float] | None = None  # lat, lon of the app's home setting, for max_travel_min
+    max_travel_min: int | None = None  # start and end stops at most this far from home (estimate, travel.py)
 
 
 @dataclass(frozen=True)
@@ -312,8 +315,12 @@ def suggest(graph: Graph, req: TourRequest, availability: AvailabilityLookup | N
             earlier.append(w.edge_id)
         return r / cells(leg) if cells(leg) else 0.0
 
+    def near_home(stop: Stop) -> bool:
+        return req.home is None or req.max_travel_min is None or \
+            travel.estimate_min(req.home, stop.lat, stop.lon) <= req.max_travel_min
+
     def stops_ok(legs: list[Leg], stop_of: Callable[[Leg], int]) -> list[Leg]:
-        return [x for x in legs if in_countries(graph.stops[stop_of(x)].country, req.countries)]
+        return [x for x in legs if in_countries((s := graph.stops[stop_of(x)]).country, req.countries) and near_home(s)]
 
     end_day = req.start_date + timedelta(days=req.nights)
     exits: dict[int, list[Leg]] = {}

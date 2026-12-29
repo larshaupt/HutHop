@@ -106,6 +106,13 @@
                 </div>
               </div>
             </div>
+            <div class="field">
+              <div class="field-label">Max. travel from home <output id="travelLabel"></output></div>
+              <div class="seg small" id="maxTravel" role="group" aria-label="Maximum travel time from home">
+                <button data-v="0">Any</button><button data-v="60">1 h</button><button data-v="120">2 h</button><button data-v="180">3 h</button><button data-v="240">4 h</button>
+              </div>
+              <p class="hint travel-hint" id="travelHint"></p>
+            </div>
             <div class="filters-foot phone-only"><button type="button" class="btn primary wide" id="filtersDone"></button></div>
           </div>
         </div>
@@ -157,6 +164,7 @@
             <option value="alt_desc">Highest first</option>
             <option value="alt_asc">Lowest first</option>
             <option value="beds">Most beds</option>
+            <option value="travel">Closest to home</option>
           </select>
         </label>
       </div>
@@ -210,6 +218,14 @@
               <input type="range" id="tMax" min="1" max="10" step="0.5" aria-label="Maximum hours per day">
               <div class="range2-track"><div class="range2-fill" id="tHoursFill"></div></div>
             </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="tTravel">Max. travel from home</label>
+            <select class="input" id="tTravel">
+              <option value="0">Any</option><option value="60">1 h</option><option value="120">2 h</option><option value="180">3 h</option><option value="240">4 h</option>
+            </select>
+            <p class="hint" id="tTravelHint"></p>
           </div>
 
           <div class="field" id="tLoopField" hidden>

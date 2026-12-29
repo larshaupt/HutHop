@@ -6,6 +6,7 @@ export const DEFAULTS = {
   // hut browser
   month: 0, openAs: "any", hb: false, kitchen: false, bookable: false, fav: false,
   altMin: 0, altMax: ALT_MAX, minBeds: 0, operator: "all", q: "", sort: "name",
+  maxTravel: 0, // minutes from home (settings), estimated; 0: any. Also limits the tour search's start and end stops
   hut: 0, base: "light", trails: false,
   // tour planner
   view: "huts", tDate: "", tFlex: 0, tNights: 2, tMin: 3, tMax: 6, tStart: 0, tStartName: "", tLoop: false,
@@ -15,7 +16,7 @@ export const DEFAULTS = {
 
 const HASH_KEYS = {
   month: "m", openAs: "open", hb: "hb", kitchen: "kitchen", bookable: "book", fav: "fav", altMin: "amin", altMax: "amax",
-  minBeds: "beds", operator: "type", q: "q", sort: "sort", hut: "hut", base: "map", trails: "trails",
+  minBeds: "beds", operator: "type", q: "q", sort: "sort", maxTravel: "travel", hut: "hut", base: "map", trails: "trails",
   view: "v", tDate: "td", tFlex: "tf", tNights: "tn", tMin: "tmin", tMax: "tmax", tStart: "ts", tStartName: "tsn",
   tLoop: "loop", tUnknown: "unk", tArea: "area", tBox: "tb", tour: "tour", tPeople: "ppl", tSort: "tsort", rFilter: "rf", tid: "tid", tEdit: "edit",
 };

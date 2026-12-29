@@ -71,6 +71,9 @@ class TourQuery(BaseModel):
     countries: str | None = Field(None, pattern=COUNTRIES_PATTERN, description=COUNTRIES_HELP)
     people: int = Field(2, ge=1, le=30)
     check_availability: bool = True
+    home: tuple[float, float] | None = Field(None, description="lat, lon of the app's home setting")
+    max_travel_min: int | None = Field(None, ge=15, le=720, description="start and end stops at most this many "
+                                       "minutes from home (estimated from the air distance); needs home")
 
     @model_validator(mode="after")
     def check_hours(self):
@@ -78,6 +81,8 @@ class TourQuery(BaseModel):
             raise ValueError("min_hours must not exceed max_hours")
         if self.start_date < date.today():
             raise ValueError("start_date must not be in the past")
+        if self.home and not (-90 <= self.home[0] <= 90 and -180 <= self.home[1] <= 180):
+            raise ValueError("home must be a latitude and a longitude")
         return self
 
 
@@ -99,7 +104,7 @@ def suggest_tours(q: TourQuery, conn: sqlite3.Connection = Depends(get_db)) -> d
     graph, tours, fetched = planning.search_tours(conn, req, q.people, q.check_availability, q.flex_days)
     with conn:
         conn.execute("INSERT INTO search_log (created_at, query, results, best_tour, duration_ms) VALUES (?, ?, ?, ?, ?)",
-                     (datetime.now(UTC).isoformat(timespec="seconds"), q.model_dump_json(), len(tours),
+                     (datetime.now(UTC).isoformat(timespec="seconds"), q.model_dump_json(exclude={"home"}), len(tours),
                       tours[0].id if tours else None, round((time.monotonic() - started) * 1000)))
     rules = editing.Rules(q.limit, q.max_altitude, q.avoid_lifts, q.pace, params["countries"])
     return {"query": q.model_dump(mode="json"), "tours": tour_json(conn, graph, tours, rules),

@@ -1,5 +1,6 @@
 // Hut browser: filters, list, hut layers on the map and the hut detail view.
-import { $, BOOKING_LABEL, COLORS, MONTHS, STATUS_LABEL, esc, formatDuration, revealPanel, shareLink, telHref } from "./util.js";
+import { $, BOOKING_LABEL, COLORS, MONTHS, STATUS_LABEL, esc, formatDuration, formatTravel, revealPanel, shareLink, telHref, travelMin }
+  from "./util.js";
 import { ALT_MAX, DEFAULTS, setState, state } from "./state.js";
 import { map, mapPadding } from "./map.js";
 import { clearConnections, connectionsSection, showConnections } from "./connections.js";
@@ -7,7 +8,8 @@ import { clearTour, returnToTour } from "./tours.js";
 import { loadBeds } from "./beds.js";
 import { isFavourite, toggleFavourite } from "./favourites.js";
 import { loadWeather } from "./weather.js";
-import { COUNTRY_LABELS, countryChoice, formatHeight, heightUnit, heightValue, inChosenCountries, openSettings, setSettings, settings } from "./settings.js";
+import { COUNTRY_LABELS, countryChoice, formatHeight, heightUnit, heightValue, home, inChosenCountries, openSettings, setSettings, settings }
+  from "./settings.js";
 import { LANG, LOCALE, countryName, t } from "./i18n.js";
 import { noteSaved } from "./offline.js";
 
@@ -47,6 +49,9 @@ const isClub = (operator) => operator === "sac" || operator === "club";
 /** Opening status in the selected month (from the API's per-month list), or "any" without a month filter. */
 const hutStatus = (hut) => (state.month ? hut.months[state.month - 1] : "any");
 
+/** The travel-time limit from home in minutes, or 0 when there is none (no limit chosen, or no home set). */
+const travelLimit = () => (home() ? state.maxTravel : 0);
+
 function filterHuts() {
   const q = state.q.trim().toLocaleLowerCase();
   const allowed = { any: ["catered", "self_service"], catered: ["catered"], self_service: ["self_service"] }[state.openAs];
@@ -57,6 +62,7 @@ function filterHuts() {
     (!state.bookable || h.bookable) &&
     (!state.fav || isFavourite(h.id)) &&
     (!state.minBeds || (h.beds || 0) >= state.minBeds) &&
+    (!travelLimit() || travelMin(home(), h) <= travelLimit()) &&
     (h.altitude || 0) >= state.altMin &&
     (state.altMax >= ALT_MAX || (h.altitude || 0) <= state.altMax) &&
     (state.operator === "all" || (operatorFilter() === "club" ? isClub(h.operator) : h.operator === operatorFilter())) &&
@@ -71,6 +77,7 @@ function sortHuts(list) {
     alt_desc: (a, b) => (b.altitude || 0) - (a.altitude || 0),
     alt_asc: (a, b) => (a.altitude || 0) - (b.altitude || 0),
     beds: (a, b) => (b.beds || 0) - (a.beds || 0),
+    travel: home() ? (a, b) => travelMin(home(), a) - travelMin(home(), b) : byName,
   }[state.sort] || byName;
   return list.slice().sort(by);
 }
@@ -86,6 +93,14 @@ export function syncControls() {
   document.querySelectorAll("#months button").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.m) === state.month));
   document.querySelectorAll("#openAs button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === state.openAs));
   document.querySelectorAll("#operator button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === operatorFilter()));
+  document.querySelectorAll("#maxTravel button").forEach((b) => {
+    b.setAttribute("aria-pressed", Number(b.dataset.v) === travelLimit());
+    b.disabled = !home();
+  });
+  $("#travelLabel").textContent = home() ? t("from {place}", { place: home().name }) : "";
+  $("#travelHint").innerHTML = home() ? t("Estimated from the air distance to the hut's area, by public transport.")
+    : t("{link} to filter huts by travel time.", { link: `<button type="button" class="link set-home">${t("Set your home in the settings")}</button>` });
+  $("#sort").querySelector("[value=travel]").disabled = !home();
   document.querySelectorAll("#base button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === state.base));
   document.querySelectorAll("[data-toggle]").forEach((b) => b.setAttribute("aria-pressed", state[b.dataset.toggle]));
   $("#trails").setAttribute("aria-pressed", state.trails);
@@ -107,6 +122,7 @@ export function syncControls() {
 
   // Not the search: it shows itself in the search box
   const active = ["month", "hb", "kitchen", "bookable", "fav", "minBeds"].filter((k) => state[k] !== DEFAULTS[k]).length +
+    (travelLimit() ? 1 : 0) +
     (state.altMin !== DEFAULTS.altMin || state.altMax !== DEFAULTS.altMax ? 1 : 0) +
     (state.operator !== "all" ? 1 : 0) + (state.month && state.openAs !== "any" ? 1 : 0);
   $("#activeCount").hidden = !active;
@@ -125,6 +141,15 @@ export function bindHutEvents() {
       if (b) { setState({ [key]: b.dataset.v }); update(); }
     });
   }
+  $("#maxTravel").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) { setState({ maxTravel: Number(b.dataset.v) }); update(); }
+  });
+  $("#travelHint").addEventListener("click", (e) => {
+    if (!e.target.closest(".set-home")) return;
+    $("#filtersBody").hidePopover?.();
+    openSettings("setHome");
+  });
   document.querySelectorAll("[data-toggle]").forEach((b) => b.addEventListener("click", () => {
     setState({ [b.dataset.toggle]: !state[b.dataset.toggle] });
     update();
@@ -150,7 +175,7 @@ export function bindHutEvents() {
   $("#reset").addEventListener("click", (e) => {
     e.preventDefault();
     setState({ month: 0, openAs: "any", hb: false, kitchen: false, bookable: false, fav: false, altMin: 0, altMax: ALT_MAX,
-      minBeds: 0, operator: "all", q: "" });
+      minBeds: 0, operator: "all", q: "", maxTravel: 0 });
     update();
   });
 
@@ -233,7 +258,9 @@ function renderList() {
     const img = h.photo
       ? `<img src="${esc(h.photo)}" alt="" loading="lazy" decoding="async" width="64" height="44">`
       : `<span class="noimg">▲</span>`;
-    const meta = [h.altitude && formatHeight(h.altitude), h.beds && t("{n} beds", { n: h.beds })].filter(Boolean).join(" · ");
+    const meta = [h.altitude && formatHeight(h.altitude), h.beds && t("{n} beds", { n: h.beds }),
+      home() && `<span title="${esc(t("Estimated travel from {place}", { place: home().name }))}">${formatTravel(travelMin(home(), h))}</span>`]
+      .filter(Boolean).join(" · ");
     return `<li class="hut" data-id="${h.id}">${img}<div><div class="hut-name">${isFavourite(h.id) ? `<span class="fav" title="${t("Favourite")}">★</span> ` : ""}${esc(h.name)}</div>` +
       `<div class="hut-meta">${meta}</div>${seasonStrip(h)}</div>${badge}</li>`;
   }).join("");

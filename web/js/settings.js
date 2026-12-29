@@ -2,14 +2,15 @@
 // shows routes: the hardest trail and the highest point a route may reach, whether to avoid start and end stops
 // served only by mountain lifts, whether a day between huts may include a bus or train ride, your walking pace (times
 // scale with it), Alpine Club member prices, whether searches check free beds, metric or imperial units, and the
-// countries whose huts are shown and offered (Switzerland unless more are chosen). Anything outside them is never offered. The language ("lang", chosen in the header) is kept here too, but read by i18n.js.
-import { $, esc } from "./util.js";
+// countries whose huts are shown and offered (Switzerland unless more are chosen), and your home (a station or your
+// position: travel times to huts and tours are estimated from it, see travelMin in util.js). Anything outside them is never offered. The language ("lang", chosen in the header) is kept here too, but read by i18n.js.
+import { $, esc, modeLabel } from "./util.js";
 import { countryName, t } from "./i18n.js";
 
 const KEY = "huthop.settings";
 export const SETTING_DEFAULTS = {
   limit: 4, maxAltitude: null, avoidLifts: false, transit: false, pace: 1, member: true, checkBeds: true, units: "metric",
-  countries: ["CH"], v: 2,
+  countries: ["CH"], home: null, v: 2,
 };
 // The countries setting's choices (ISO codes as the server takes them). Liechtenstein and huts of no known country (just
 // across the Swiss border) count as Switzerland.
@@ -26,7 +27,8 @@ function load() {
     // Saves before v2 hold the whole object, so limit 3 there was the old default, not a choice: use the new one
     if (!saved.v && saved.limit === 3) delete saved.limit;
     const countries = Array.isArray(saved.countries) ? saved.countries.filter((c) => COUNTRIES.includes(c)) : [];
-    return { ...SETTING_DEFAULTS, ...saved, countries: countries.length ? countries : SETTING_DEFAULTS.countries };
+    const home = Number.isFinite(saved.home?.lat) && Number.isFinite(saved.home?.lon) ? saved.home : null;
+    return { ...SETTING_DEFAULTS, ...saved, countries: countries.length ? countries : SETTING_DEFAULTS.countries, home };
   } catch {
     return { ...SETTING_DEFAULTS };
   }
@@ -53,6 +55,9 @@ export function settingsParams() {
 }
 
 export const settingsQuery = () => new URLSearchParams(settingsParams()).toString();
+
+/** Your home ({ name, lat, lon }) for travel times, or null when not set. */
+export const home = () => current.home;
 
 /** Whether a hut (or anything with a country code) is in the chosen countries. */
 export const inChosenCountries = (place) => current.countries.includes(countryChoice(place.country));
@@ -104,6 +109,12 @@ function render() {
         <div class="seg" role="group" data-setting="countries">${COUNTRIES.map((c) =>
           `<button type="button" data-v="${c}" aria-pressed="${s.countries.includes(c)}">${COUNTRY_LABELS[c]}</button>`).join("")}</div>
         <p class="hint">${t("Huts on the map and in tours. Liechtenstein counts as Switzerland; a day between two huts may still cross a border.")}</p></div>
+      <div class="field" id="setHome"><label class="field-label" for="setHomeInput">${t("Home")}</label>
+        ${s.home ? `<div class="chip-picked"><span>${esc(s.home.name)}</span><button type="button" id="setHomeClear" aria-label="${t("Clear home")}">×</button></div>`
+    : `<div class="stop-picker"><input class="input" id="setHomeInput" placeholder="${t("A station, e.g. Zürich HB")}" aria-autocomplete="list" aria-controls="setHomeList">
+          <ul class="suggest" id="setHomeList" role="listbox" hidden></ul></div>
+        <button type="button" class="link inline" id="setHomeHere">${t("Use my location")}</button>`}
+        <p class="hint" id="setHomeHint">${t("For the travel-time filter and sort. Times are estimated from the air distance, not the timetable: expect ±20 min, more on slow bus lines.")}</p></div>
       <div class="field"><div class="field-label">${t("Hardest trail")}</div>
         ${seg("limit", [[1, `<i class="trail-swatch c1"></i>${t("Yellow")}`], [2, `<i class="trail-swatch c2"></i>${t("Red-white")}`],
           [3, `<i class="trail-swatch c3"></i>${t("Blue-white")}`], [4, `<i class="trail-swatch c4"></i>${t("Unofficial")}`]], s.limit)}
@@ -128,12 +139,55 @@ function render() {
     </div>`;
 }
 
+// ---------- Home ----------
+const homeSearch = { timer: null, seq: 0 };
+
+/** Stops by name, as you type in the home field (any country: home may lie outside the chosen ones). */
+function searchHome(q) {
+  clearTimeout(homeSearch.timer);
+  const list = $("#setHomeList");
+  if (q.length < 2) { list.hidden = true; return; }
+  homeSearch.timer = setTimeout(async () => {
+    const seq = ++homeSearch.seq;
+    const res = await fetch(`/api/stops?q=${encodeURIComponent(q)}`).catch(() => null);
+    const stops = res?.ok ? await res.json() : [];
+    if (seq !== homeSearch.seq || !list.isConnected) return;
+    list.innerHTML = stops.map((p) => `<li role="option" data-name="${esc(p.name)}" data-lat="${p.lat}" data-lon="${p.lon}">` +
+      `<span class="mode">${modeLabel(p.mode)}</span> ${esc(p.name)}</li>`).join("") || `<li class="none">${t("No stop found")}</li>`;
+    list.hidden = false;
+  }, 180);
+}
+
+/** Home at the browser's position, to about 100 m (it is sent with tour searches). */
+function homeHere() {
+  const hint = $("#setHomeHint");
+  navigator.geolocation?.getCurrentPosition((pos) => {
+    const round = (x) => Math.round(x * 1000) / 1000;
+    setSettings({ home: { name: t("My location"), lat: round(pos.coords.latitude), lon: round(pos.coords.longitude) } });
+    render();
+  }, () => { if (hint.isConnected) hint.textContent = t("Your location isn't available: choose a station instead."); },
+  { timeout: 10000, maximumAge: 600000 });
+}
+
 export function bindSettings() {
   const dialog = $("#settings");
   $("#settingsBtn").addEventListener("click", () => openSettings());
+  dialog.addEventListener("input", (e) => { if (e.target.id === "setHomeInput") searchHome(e.target.value.trim()); });
+  dialog.addEventListener("focusout", (e) => {
+    if (e.target.id === "setHomeInput") setTimeout(() => { if ($("#setHomeList")) $("#setHomeList").hidden = true; }, 100);
+  });
+  dialog.addEventListener("mousedown", (e) => {
+    const li = e.target.closest("#setHomeList li[data-lat]");
+    if (!li) return;
+    e.preventDefault();
+    setSettings({ home: { name: li.dataset.name, lat: Number(li.dataset.lat), lon: Number(li.dataset.lon) } });
+    render();
+  });
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog || e.target.closest("[data-close]")) { dialog.close(); return; }
     if (e.target.closest("#setReset")) { setSettings({ ...SETTING_DEFAULTS }); render(); return; }
+    if (e.target.closest("#setHomeClear")) { setSettings({ home: null }); render(); $("#setHomeInput").focus(); return; }
+    if (e.target.closest("#setHomeHere")) { homeHere(); return; }
     const b = e.target.closest(".seg[data-setting] button");
     if (b) {
       const name = b.closest("[data-setting]").dataset.setting;
