@@ -6,7 +6,7 @@ import { clearConnections, connectionsSection, showConnections } from "./connect
 import { clearTour, returnToTour } from "./tours.js";
 import { loadBeds } from "./beds.js";
 import { isFavourite, toggleFavourite } from "./favourites.js";
-import { loadWeather } from "./weather.js";
+import { loadSnow, loadWeather } from "./weather.js";
 import { COUNTRY_LABELS, countryChoice, formatHeight, heightUnit, heightValue, inChosenCountries, openSettings, setSettings, settings } from "./settings.js";
 import { LANG, LOCALE, countryName, t } from "./i18n.js";
 import { noteSaved } from "./offline.js";
@@ -549,6 +549,7 @@ function renderDetail(d) {
       </div>
       ${websiteSection(d.web)}
       <div class="section"><h3>${t("Weather")}</h3><div id="weather"><p class="hint">${t("Loading the forecast…")}</p></div></div>
+      <div class="section" id="snowBox" hidden><h3>${t("Snow depth")}</h3><div id="snow"></div></div>
       ${d.booking_url ? `<div class="section"><h3>${t("Free beds")}</h3><div id="bedCal"><p class="hint">${t("Checking free beds…")}</p></div></div>` : ""}
       ${connectionsSection(d)}
       ${d.description ? `<div class="section"><h3>${t("About")}</h3><p class="desc ${long ? "clamped" : ""}" id="desc">${esc(d.description)}</p>
@@ -575,6 +576,7 @@ function renderDetail(d) {
   });
   if (d.booking_url) loadBeds(d.id);
   loadWeather(d.id, $("#weather"));
+  loadSnow(d.id, $("#snow"), $("#snowBox"));
   $("#favourite").addEventListener("click", (ev) => {
     const fav = toggleFavourite(d.id);
     ev.currentTarget.setAttribute("aria-pressed", fav);

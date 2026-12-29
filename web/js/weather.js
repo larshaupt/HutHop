@@ -1,5 +1,6 @@
 // Short-term weather at a hut (MeteoSwiss forecast via /api/huts/{id}/weather, about 5 days; DWD's where MeteoSwiss's
-// model doesn't reach, on Austria's eastern edge): in the hut details, and per day in the tour view.
+// model doesn't reach, on Austria's eastern edge): in the hut details, and per day in the tour view. Also the snow depth
+// at the closest SLF station (/api/huts/{id}/snow), in the hut details.
 import { esc } from "./util.js";
 import { LOCALE, t } from "./i18n.js";
 
@@ -49,4 +50,22 @@ export async function loadWeather(id, el) {
       geosphere: '<a href="https://www.geosphere.at" target="_blank" rel="noopener">GeoSphere Austria</a>' })
     : t("MeteoSwiss forecast at the hut's altitude (via Open-Meteo). Mountain weather changes fast: check {meteoswiss} before you go.", {
       meteoswiss: '<a href="https://www.meteoswiss.admin.ch" target="_blank" rel="noopener">MeteoSwiss</a>' })}</p>`;
+}
+
+const TIME_FMT = new Intl.DateTimeFormat(LOCALE, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+
+/** The snow depth at the SLF station closest to the hut into `el`; the section `box` stays hidden without one. */
+export async function loadSnow(id, el, box) {
+  const data = await fetch(`/api/huts/${id}/snow`).then((r) => (r.ok ? r.json() : { station: null }))
+    .catch(() => ({ station: null }));
+  if (!el.isConnected || !data.station) return;
+  const s = data.station, change = data.change_24h_cm;
+  const trend = change == null || change === 0 ? ""
+    : ` · ${t("{change} cm in 24 h", { change: change > 0 ? `+${change}` : `−${-change}` })}`;
+  el.innerHTML = `<p class="snow"><b>${data.depth_cm} cm</b>${trend}</p>
+    <p class="hint">${t("Measured at the SLF station {station} ({altitude} m, {distance} km away), {time}. Snow depth varies a lot over short distances: check the avalanche bulletin on {slf} before you go.", {
+      station: esc(s.name), altitude: s.altitude, distance: s.distance_km.toLocaleString(LOCALE),
+      time: TIME_FMT.format(new Date(data.measured_at)),
+      slf: '<a href="https://www.slf.ch" target="_blank" rel="noopener">slf.ch</a>' })}</p>`;
+  box.hidden = false;
 }

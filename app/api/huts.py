@@ -6,7 +6,7 @@ import sqlite3
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.deps import get_db
-from app.clients import hut_reservation, sac, weather
+from app.clients import hut_reservation, sac, snow, weather
 from app.ingest import osm_access
 from app.planner import availability, opening
 
@@ -120,3 +120,16 @@ def hut_weather(hut_id: int, conn: sqlite3.Connection = Depends(get_db)) -> dict
         return {**weather.forecast(row["lat"], row["lon"], row["altitude_m"]), "error": False}
     except Exception:  # network and HTTP errors, unexpected JSON: the app just shows no forecast
         return {"days": [], "error": True}
+
+
+@router.get("/{hut_id}/snow")
+def hut_snow(hut_id: int, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """Snow depth at the closest SLF station at a similar altitude (clients/snow.py); station None if there is none."""
+    row = conn.execute("SELECT lat, lon, altitude_m FROM hut_effective WHERE id = ?", (hut_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "hut not found")
+    try:
+        found = snow.near(row["lat"], row["lon"], row["altitude_m"])
+    except Exception:  # network and HTTP errors, unexpected JSON: the app just shows no snow depth
+        return {"station": None, "error": True}
+    return {**(found or {"station": None}), "error": False}

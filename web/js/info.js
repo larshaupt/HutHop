@@ -71,6 +71,7 @@ async function openAbout() {
           ${t("Timetables in Trentino:")} <a href="https://www.trentinotrasporti.it" target="_blank" rel="noopener">Trentino Trasporti</a> (CC BY 4.0).</li>
         <li>${t("Weather: MeteoSwiss (ICON-CH2), on Austria's eastern edge DWD (ICON), via")} <a href="https://open-meteo.com"
           target="_blank" rel="noopener">Open-Meteo</a>.</li>
+        <li>${t("Snow depth: automatic stations (IMIS) of the")} <a href="https://www.slf.ch" target="_blank" rel="noopener">${t("WSL Institute for Snow and Avalanche Research SLF")}</a> (CC BY 4.0).</li>
         <li>${t("Free beds:")} <a href="https://www.hut-reservation.org" target="_blank" rel="noopener">hut-reservation.org</a>.
           ${t("HutHop only reads availability; book there or with the hut.")}</li>
       </ul>
