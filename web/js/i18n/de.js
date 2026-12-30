@@ -549,7 +549,7 @@ export default {
 "from {place}": "von {place}",
 "Estimated from the air distance to the hut's area, by public transport.": "Mit dem ÖV, geschätzt aus der Luftlinie zur Gegend der Hütte.",
 "Set your home in the settings": "Zuhause in den Einstellungen festlegen",
-"{link} to filter huts by travel time.": "{link}, um Hütten nach Anreisezeit zu filtern.",
+"Set home": "Zuhause festlegen",
 "{link} to limit the travel time.": "{link}, um die Anreisezeit zu begrenzen.",
 "Estimated travel from {place}": "Geschätzte Anreise von {place}",
 "Home": "Zuhause",
@@ -563,5 +563,10 @@ export default {
 "From {place} to the start and end stops, estimated from the air distance.": "Von {place} zur Start- und Endhaltestelle, geschätzt aus der Luftlinie.",
 "≤ {time} from home": "≤ {time} Anreise",
 "Or allow a longer travel from home.": "Oder erlaube eine längere Anreise.",
-"Estimated travel from {place} to {stop} (from the air distance)": "Geschätzte Anreise von {place} nach {stop} (aus der Luftlinie)"
+"Estimated travel from {place} to {stop} (from the air distance)": "Geschätzte Anreise von {place} nach {stop} (aus der Luftlinie)",
+"Snow depth": "Schneehöhe",
+"{change} cm in 24 h": "{change} cm in 24 h",
+"Measured at the SLF station {station} ({altitude} m, {distance} km away), {time}. Snow depth varies a lot over short distances: check the avalanche bulletin on {slf} before you go.": "Gemessen an der SLF-Station {station} ({altitude} m, {distance} km entfernt), {time}. Die Schneehöhe ändert sich auf kurze Distanz stark: Prüfe vor dem Aufbruch das Lawinenbulletin auf {slf}.",
+"Snow depth: automatic stations (IMIS) of the": "Schneehöhe: automatische Stationen (IMIS) des",
+"WSL Institute for Snow and Avalanche Research SLF": "WSL-Instituts für Schnee- und Lawinenforschung SLF"
 }

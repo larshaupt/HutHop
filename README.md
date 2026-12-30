@@ -7,7 +7,7 @@ constraints, with live free-bed checks.
 **Status (Dec 2026):** the code is public; the running app is private, deployed at huthop.larshauptmann.com behind a login (Oracle VM, Cloudflare Access). Hut map with filters, free-beds calendar and hand
 corrections; walking connections on swisstopo's trail network (OpenStreetMap's abroad); multi-day tour suggestions ranked by a fixed "best"
 score (new trail, shape, free beds, opening data, …), sortable in the browser; height profiles; GPX export (whole tour or per day, for Komoot and the swisstopo app); a Share button with link previews; weather forecast, trail closures and
-military shooting notices per day; prices, season dates and booking details read from the hut websites, with a cost
+military shooting notices per day; snow depth at the closest SLF station in a hut's details; prices, season dates and booking details read from the hut websites, with a cost
 estimate per tour and a "Cheapest" sort; a tour editor, "Your tours" and favourite huts (kept in the browser);
 shareable links (the open view is in the URL); a "Book this tour" checklist; About dialog; installable as an app, with the tours in "My tours"
 saved for use without a connection; a Countries setting (Switzerland by default; Austria, Bavaria and

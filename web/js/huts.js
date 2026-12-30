@@ -7,7 +7,7 @@ import { clearConnections, connectionsSection, showConnections } from "./connect
 import { clearTour, returnToTour } from "./tours.js";
 import { loadBeds } from "./beds.js";
 import { isFavourite, toggleFavourite } from "./favourites.js";
-import { loadWeather } from "./weather.js";
+import { loadSnow, loadWeather } from "./weather.js";
 import { COUNTRY_LABELS, countryChoice, formatHeight, heightUnit, heightValue, home, inChosenCountries, openSettings, setSettings, settings }
   from "./settings.js";
 import { LANG, LOCALE, countryName, t } from "./i18n.js";
@@ -97,9 +97,10 @@ export function syncControls() {
     b.setAttribute("aria-pressed", Number(b.dataset.v) === travelLimit());
     b.disabled = !home();
   });
-  $("#travelLabel").textContent = home() ? t("from {place}", { place: home().name }) : "";
-  $("#travelHint").innerHTML = home() ? t("Estimated from the air distance to the hut's area, by public transport.")
-    : t("{link} to filter huts by travel time.", { link: `<button type="button" class="link set-home">${t("Set your home in the settings")}</button>` });
+  // On the label's line, not one of its own: the filters fit on a small phone without scrolling (tests/test_mobile.py)
+  $("#travelLabel").innerHTML = home() ? esc(t("from {place}", { place: home().name }))
+    : `<button type="button" class="link set-home" title="${t("Set your home in the settings")}">${t("Set home")}</button>`;
+  $("#maxTravel").title = home() ? t("Estimated from the air distance to the hut's area, by public transport.") : "";
   $("#sort").querySelector("[value=travel]").disabled = !home();
   document.querySelectorAll("#base button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === state.base));
   document.querySelectorAll("[data-toggle]").forEach((b) => b.setAttribute("aria-pressed", state[b.dataset.toggle]));
@@ -145,7 +146,7 @@ export function bindHutEvents() {
     const b = e.target.closest("button");
     if (b) { setState({ maxTravel: Number(b.dataset.v) }); update(); }
   });
-  $("#travelHint").addEventListener("click", (e) => {
+  $("#travelLabel").addEventListener("click", (e) => {
     if (!e.target.closest(".set-home")) return;
     $("#filtersBody").hidePopover?.();
     openSettings("setHome");
@@ -576,6 +577,7 @@ function renderDetail(d) {
       </div>
       ${websiteSection(d.web)}
       <div class="section"><h3>${t("Weather")}</h3><div id="weather"><p class="hint">${t("Loading the forecast…")}</p></div></div>
+      <div class="section" id="snowBox" hidden><h3>${t("Snow depth")}</h3><div id="snow"></div></div>
       ${d.booking_url ? `<div class="section"><h3>${t("Free beds")}</h3><div id="bedCal"><p class="hint">${t("Checking free beds…")}</p></div></div>` : ""}
       ${connectionsSection(d)}
       ${d.description ? `<div class="section"><h3>${t("About")}</h3><p class="desc ${long ? "clamped" : ""}" id="desc">${esc(d.description)}</p>
@@ -602,6 +604,7 @@ function renderDetail(d) {
   });
   if (d.booking_url) loadBeds(d.id);
   loadWeather(d.id, $("#weather"));
+  loadSnow(d.id, $("#snow"), $("#snowBox"));
   $("#favourite").addEventListener("click", (ev) => {
     const fav = toggleFavourite(d.id);
     ev.currentTarget.setAttribute("aria-pressed", fav);

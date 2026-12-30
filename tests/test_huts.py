@@ -115,3 +115,16 @@ def test_sac_page_url():
     assert page_url(2147000060, "Refuge de Chalin CAS") == \
         "https://www.sac-cas.ch/en/huts-and-tours/sac-route-portal/refuge-de-chalin-cas-2147000060/"
     assert page_url(2147000234, "Sardonahütte SAC").endswith("/sardonahutte-sac-2147000234/")
+
+
+def test_snow_endpoint(client, monkeypatch):
+    from app.clients import snow
+    hut = next(h for h in client.get("/api/huts").json() if h["name"] == "Summer Hut")
+    reading = {"station": {"code": "X"}, "depth_cm": 50, "measured_at": "2026-12-29T12:00:00Z", "change_24h_cm": 3}
+    monkeypatch.setattr(snow, "near", lambda lat, lon, alt: reading)
+    assert client.get(f"/api/huts/{hut['id']}/snow").json() == {**reading, "error": False}
+    monkeypatch.setattr(snow, "near", lambda lat, lon, alt: None)
+    assert client.get(f"/api/huts/{hut['id']}/snow").json() == {"station": None, "error": False}
+    monkeypatch.setattr(snow, "near", lambda lat, lon, alt: 1 / 0)
+    assert client.get(f"/api/huts/{hut['id']}/snow").json() == {"station": None, "error": True}
+    assert client.get("/api/huts/999999/snow").status_code == 404
