@@ -542,5 +542,10 @@ export default {
 "from {name}": "ab {name}",
 "How to import": "So importierst du",
 "Previous photo": "Vorheriges Foto",
-"Next photo": "Nächstes Foto"
+"Next photo": "Nächstes Foto",
+"Snow depth": "Schneehöhe",
+"{change} cm in 24 h": "{change} cm in 24 h",
+"Measured at the SLF station {station} ({altitude} m, {distance} km away), {time}. Snow depth varies a lot over short distances: check the avalanche bulletin on {slf} before you go.": "Gemessen an der SLF-Station {station} ({altitude} m, {distance} km entfernt), {time}. Die Schneehöhe ändert sich auf kurze Distanz stark: Prüfe vor dem Aufbruch das Lawinenbulletin auf {slf}.",
+"Snow depth: automatic stations (IMIS) of the": "Schneehöhe: automatische Stationen (IMIS) des",
+"WSL Institute for Snow and Avalanche Research SLF": "WSL-Instituts für Schnee- und Lawinenforschung SLF"
 }
