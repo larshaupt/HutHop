@@ -92,6 +92,15 @@ def test_countries_limit_huts_and_end_stops(graph):
     assert len(suggest(graph, replace(swiss, countries=frozenset({"CH", "AT", "IT"})))) == 2
 
 
+def test_travel_limit_keeps_start_and_end_stops_near_home(graph):
+    graph.stops[12] = replace(graph.stops[12], lon=9.5)  # about 130 km east of the others, and of home
+    near = TourRequest(date(2027, 7, 10), 2, 3, 6, home=(46.5, 7.8), max_travel_min=60)
+    assert routes(suggest(graph, near)) == [[11, 1, 3, 13]]
+    assert len(suggest(graph, replace(near, max_travel_min=None))) == 2  # no limit
+    assert len(suggest(graph, replace(near, max_travel_min=240))) == 2  # S2 is about 3 h away
+    assert suggest(graph, replace(near, home=(47.4, 8.5))) == []  # Zürich: every stop is over an hour away
+
+
 def test_night_status_unknown_and_partial():
     unknown = hut(9, catering=NONE, self_service=NONE)
     assert night_status(unknown, date(2027, 7, 1), "any", True).status == "unknown"

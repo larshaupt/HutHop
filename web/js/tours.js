@@ -1,12 +1,12 @@
 // Tour planner: form, search, result cards (sorted here, without a new search), "My tours", opening a tour (a
 // search result, or by id: my tours, shared links, the editor), map drawing.
-import { $, CATEGORY, EMPTY, categoryColor, categoryName, costTitle, decodePolyline, esc, formatCost, formatMinutes, isMobile,
-  localIso, modeLabel, revealPanel, setSheet, shareLink } from "./util.js";
+import { $, CATEGORY, EMPTY, categoryColor, categoryName, costTitle, decodePolyline, esc, formatCost, formatMinutes, formatTravel,
+  isMobile, localIso, modeLabel, revealPanel, setSheet, shareLink, travelMin } from "./util.js";
 import { setState, state } from "./state.js";
 import { t as tr } from "./i18n.js";  // t is a tour here
-import { distanceValue, distanceUnit, formatHeight, settings, settingsParams, settingsQuery } from "./settings.js";
+import { distanceValue, distanceUnit, formatHeight, home, openSettings, settings, settingsParams, settingsQuery } from "./settings.js";
 import { fitCoords, map, visibleBox } from "./map.js";
-import { selectHut } from "./huts.js";
+import { selectHut, update as updateHuts } from "./huts.js";
 import { clearConnections } from "./connections.js";
 import { loadInfo } from "./info.js";
 import { formatDay, renderTourDetail, toggleTimetable, tourSparkline } from "./tour-detail.js";
@@ -16,7 +16,7 @@ import { closeEditor, isEditing, openEditor, refreshEditor } from "./tour-editor
 import { noteSaved, saveTourOffline } from "./offline.js";
 
 const SORTS = { best: tr("Best"), time: tr("Shortest"), ascent: tr("Least ascent"), altitude: tr("Highest huts"),
-  beds: tr("Most free beds"), cost: tr("Cheapest") };
+  beds: tr("Most free beds"), cost: tr("Cheapest"), travel: tr("Shortest travel") };
 // The search returns a pool of varied tours ordered by "best"; other orders are applied here, without a new search.
 const SORT_KEYS = {
   best: (t) => [-t.score], time: (t) => [t.time_min, -t.score],
@@ -25,7 +25,11 @@ const SORT_KEYS = {
   // Fully priced tours first (partial sums would look cheap), then by the per-person total
   cost: (t) => [t.cost.priced < t.nights ? 1 : 0,
     Object.values(t.cost.totals).reduce((sum, c) => sum + (settings().member ? c.member : c.non_member), 0), -t.score],
+  // From home to the first stop (estimated; offered only with a home in the settings)
+  travel: (t) => [home() ? travelMin(home(), t.days[0].from) : 0, -t.score],
 };
+/** The travel-time limit from home (minutes; the hut filter's), or 0 without one or without a home. */
+const travelLimit = () => (home() ? state.maxTravel : 0);
 const PAGE = 10;
 const MAX_FLEX = 14; // the API's limit: a search runs once per start date
 let results = null;
@@ -118,12 +122,17 @@ export function syncTourForm() {
   $("#tStartName").textContent = state.tStartName;
   $("#tAreaField").hidden = !!state.tStart;
   $("#tArea").checked = state.tArea;
+  $("#tTravel").value = travelLimit();
+  $("#tTravel").disabled = !home();
+  $("#tTravelHint").innerHTML = home() ? esc(tr("From {place} to the start and end stops, estimated from the air distance.", { place: home().name }))
+    : tr("{link} to limit the travel time.", { link: `<button type="button" class="link set-home">${tr("Set your home in the settings")}</button>` });
   $("#tourSummaryText").textContent = [
     state.tStart ? tr("from {name}", { name: state.tStartName }) : "",
     formatDay(state.tDate) + (state.tFlex ? ` +${state.tFlex}` : ""),
     `${state.tNights} ${tr("nights", { n: state.tNights })}`,
     `${state.tPeople} ${tr("people", { n: state.tPeople })}`,
     `${state.tMin}–${state.tMax} h`,
+    travelLimit() ? tr("≤ {time} from home", { time: `${travelLimit() / 60} h` }) : "",
   ].filter(Boolean).join(" · ");
 }
 
@@ -157,6 +166,9 @@ export function bindTourForm() {
   }
   $("#tUnknown").addEventListener("change", (e) => setState({ tUnknown: e.target.checked }));
   $("#tArea").addEventListener("change", (e) => setState({ tArea: e.target.checked }));
+  // The same limit as the hut filter: the huts on the map follow it
+  $("#tTravel").addEventListener("change", (e) => { setState({ maxTravel: Number(e.target.value) }); syncTourForm(); updateHuts(); });
+  $("#tTravelHint").addEventListener("click", (e) => { if (e.target.closest(".set-home")) openSettings("setHome"); });
   bindStopPicker();
   bindYourTours();
   $("#tourSummary").addEventListener("click", () => {
@@ -264,6 +276,7 @@ export async function runTourSearch() {
     include_unknown: state.tUnknown, start_stop: state.tStart || null,
     people: state.tPeople, check_availability: settings().checkBeds,
     bbox: state.tBox ? state.tBox.split(",").map(Number) : null,
+    home: home() ? [home().lat, home().lon] : null, max_travel_min: travelLimit() || null,
   };
   const seq = ++searchSeq;
   const button = $("#tFind");
@@ -340,7 +353,8 @@ function renderResults() {
   if (!tours.length) {
     $("#tourResults").innerHTML = `<div class="empty"><b>${tr("No tours found.")}</b><br>${state.tStart
       ? tr("Try a wider range of hours, a harder trail, fewer nights, another start, or including huts without opening data.")
-      : tr("Try a wider range of hours, a harder trail, fewer nights, a larger map area, or including huts without opening data.")}</div>`;
+      : tr("Try a wider range of hours, a harder trail, fewer nights, a larger map area, or including huts without opening data.")}
+      ${travelLimit() ? `<br>${tr("Or allow a longer travel from home.")}` : ""}</div>`;
     return;
   }
   const count = `<strong>${tours.length}</strong>`;
@@ -348,7 +362,7 @@ function renderResults() {
     ? tr("{count} of {total} tours", { n: results.tours.length, count, total: results.tours.length })
     : tr("{count} tours", { n: tours.length, count });
   $("#tourResults").innerHTML = `<div class="results-head"><span>${heading}</span>
-    <label class="sort">${tr("Sort")} <select id="tSort">${Object.entries(SORTS).map(([v, label]) =>
+    <label class="sort">${tr("Sort")} <select id="tSort">${Object.entries(SORTS).filter(([v]) => v !== "travel" || home()).map(([v, label]) =>
       `<option value="${v}"${v === state.tSort ? " selected" : ""}>${label}</option>`).join("")}</select></label></div>` +
     tours.slice(0, shown).map(tourCard).join("") +
     (tours.length > shown ? `<button class="btn wide" id="tMore">${tr("Show {n} more", { n: Math.min(PAGE, tours.length - shown) })}</button>` : "");
@@ -372,7 +386,7 @@ function tourCard(t, i) {
       <span>${(d.time_min / 60).toFixed(1).replace(".0", "")}h</span></div>`).join("");
   return `<article class="tour-card" data-n="${i + 1}" tabindex="0">
     <div class="tour-head">
-      <div>${results?.query?.flex_days ? `<b>${formatDay(t.days[0].date)}</b> · ` : ""}<b>${tr("{n} nights", { n: t.nights })}</b> · ${distanceValue(t.distance_m, 0)} ${distanceUnit()} · ↑ ${formatHeight(t.ascent_m)}</div>
+      <div>${results?.query?.flex_days ? `<b>${formatDay(t.days[0].date)}</b> · ` : ""}<b>${tr("{n} nights", { n: t.nights })}</b> · ${distanceValue(t.distance_m, 0)} ${distanceUnit()} · ↑ ${formatHeight(t.ascent_m)}${travelInfo(t)}</div>
       <div class="tour-flags">${unofficialBadge(t)}${rideBadge(t)}${transitBadge(t)}${availBadge(t)}${costBadge(t)}${scoreBadge(t)}</div>
     </div>
     <div class="tour-body">
@@ -383,6 +397,13 @@ function tourCard(t, i) {
   </article>`;
 }
 
+
+/** Card: the estimated travel from home to the first stop, with a home in the settings. */
+function travelInfo(t) {
+  if (!home()) return "";
+  const title = tr("Estimated travel from {place} to {stop} (from the air distance)", { place: home().name, stop: t.days[0].from.name });
+  return ` · <span title="${esc(title)}">🚆 ${formatTravel(travelMin(home(), t.days[0].from))}</span>`;
+}
 
 /** "Best" score as a percentage; the tooltip lists the sub-scores (weights come from huthop.toml). */
 function scoreBadge(t) {

@@ -162,6 +162,7 @@ body:not([data-view="huts"]) #quick, body:not([data-view="tours"]) #tourQuick { 
 .field { margin-bottom: 14px; }
 .field-label { font-size: 12px; font-weight: 600; color: var(--text-soft); margin-bottom: 6px; display: flex; justify-content: space-between; }
 .field-label output { font-weight: 500; color: var(--text); }
+.field-label output button.link { min-height: 0; font-size: inherit; }  /* "Set home" on the label's line, also on phones */
 .field.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 
 .months { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
